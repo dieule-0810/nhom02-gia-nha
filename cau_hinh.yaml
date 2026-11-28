@@ -1,0 +1,26 @@
+# cau_hinh.yaml; cac nguong hien tai la nguong tam de thiet ke pipeline (se khao sat o notebook 1.1) va phan bien giua loc gia thap voi tin cho thue
+thu_muc_du_lieu: data                    # chay.py: nap_du_lieu(thu_muc_du_lieu / nguon[k])
+thu_muc_du_lieu_mau: tests/du_lieu_mau   # pytest; cung cau truc thu muc voi data/
+nguon:                                   # tuong doi voi hai thu muc tren
+  tin_rao: raw/tin_rao
+  thu_nhap: raw/thu_nhap.json
+  bang_tra: external/converter_2025.json
+dau_ra:                                  # tuong doi voi goc kho
+  interim: data/interim
+  processed: data/processed
+  ket_qua: ket_qua
+cot_tin_rao: [name, description, property_type_name, province_name, district_name, ward_name, street_name, project_name, price, area, floor_count, frontage_width, house_depth, road_width, bedroom_count, bathroom_count, house_direction, balcony_direction, published_at]
+loai_nha_o: ["Nhà", "Căn hộ chung cư", "Biệt thự/Nhà liền kề", "Shophouse"]
+gia_toi_thieu: 100000000           # VND, 100 trieu; loai price = 0 va tin cho thue
+gia_toi_da: 500000000000            # VND, 500 ty; loai gia go nham
+dien_tich_toi_thieu: 10             # m2
+dien_tich_toi_da: 1000              # m2
+cot_bat_buoc: [price, area, province_name, published_at]
+cot_trung: [province_name, district_name, ward_name, property_type_name, area, price, ma_mo_ta, street_name, project_name, bedroom_count, floor_count]
+bi_danh_tinh:
+  "Thừa Thiên Huế": "Huế"
+nam_thu_nhap: 2025
+so_tin_toi_thieu: 30
+ti_le_khong_khop_toi_da: 0.01       # notebook 1.0: 0 dong khong khop
+dpi: 150
+seed: 20262
