@@ -51,7 +51,26 @@ class NguonParquet(NguonDuLieu):
         return pd.concat(cac_phan, ignore_index=True)
 
 
+def nap_du_lieu(duong_dan: str | Path) -> pd.DataFrame:
+    """Doc mot nguon du lieu bat ky cua de tai thanh bang.
 
+
+    Tham so:
+        duong_dan: thu muc tin rao, tep thu nhap JSON-stat hoac tep bang tra.
+
+
+    Tra ve:
+        Bang moi chua it nhat cac cot bat buoc cua loai nguon tuong ung.
+
+
+    Ngoai le:
+        DinhDangLoi: khi khong nhan ra loai tep.
+        ThieuCotError: khi tep thieu cot bat buoc.
+        BangRongError: khi tep khong co dong nao.
+    """
+
+
+    return NguonDuLieu.tu_duong_dan(duong_dan).doc()
 
 
 
