@@ -123,6 +123,42 @@ class NguonJsonStat(NguonDuLieu):
         df["thu_nhap_nghin_dong"] = pd.to_numeric(df["thu_nhap_nghin_dong"], errors="coerce").astype("float64")
         return df
 
+
+class NguonBangTra(NguonDuLieu):
+    """Doc converter_2025.json thanh bang khoa_tinh_cu, khoa_tinh_moi (63 dong)."""
+
+
+    COT_BAT_BUOC = ("khoa_tinh_cu", "khoa_tinh_moi")
+
+
+    @classmethod
+    def nhan_ra(cls, duong_dan: Path) -> bool:
+        """True khi la tep .json co khoa DICT_PROVINCE."""
+        if not (duong_dan.is_file() and duong_dan.suffix.lower() == ".json"):
+            return False
+        try:
+            with open(duong_dan, encoding="utf-8") as f:
+                du_lieu = json.loads(f.read().rstrip("\x00"))
+        except (OSError, ValueError):
+            return False
+        return isinstance(du_lieu, dict) and "DICT_PROVINCE" in du_lieu
+
+
+    def _doc_tho(self) -> pd.DataFrame:
+        """Dao DICT_PROVINCE (moi -> danh sach cu) thanh mot dong moi tinh cu."""
+        with open(self.duong_dan, encoding="utf-8") as f:
+            tu_dien = json.loads(f.read().rstrip("\x00"))["DICT_PROVINCE"]
+
+        dong = []
+        for moi, ds_cu in tu_dien.items():
+            khoa_moi = ChuanHoaDiaDanh.khoa(moi)
+            for cu in ds_cu:
+                khoa_cu = ChuanHoaDiaDanh.khoa(cu)
+                dong.append((khoa_cu, khoa_moi))
+
+        return pd.DataFrame(dong, columns=list(self.COT_BAT_BUOC))
+
+
 def nap_du_lieu(duong_dan: str | Path) -> pd.DataFrame:
     """Doc mot nguon du lieu bat ky cua de tai thanh bang.
 
