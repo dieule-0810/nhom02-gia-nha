@@ -55,3 +55,34 @@ def test_nap_parquet_cot_tin_rao_thieu(tmp_path):
         NguonParquet(tmp_path, cot=["name"])
 
 
+def test_nap_du_lieu_json_stat():
+    """thu_nhap.json: 560 dong = 70 dia danh x 8 nam; nam la so; dong 2025 la so bo."""
+    df = nap_du_lieu(_tim("thu_nhap*.json"))
+
+    assert len(df) == 560
+    assert df["ten_tinh"].nunique() == 70
+    assert df["nam"].nunique() == 8
+    assert len(df) == df["ten_tinh"].nunique() * df["nam"].nunique()
+    assert pd.api.types.is_integer_dtype(df["nam"])
+
+    nam_2025 = df["nam"] == 2025
+    assert nam_2025.any()
+    assert df.loc[nam_2025, "la_so_bo"].all()
+
+
+def test_nap_du_lieu_bang_tra():
+    """converter_2025.json: khoa tinh cu va moi khong con tien to tinh/thanhpho."""
+    df = nap_du_lieu(_tim("converter_2025.json"))
+
+    assert list(df.columns) == ["khoa_tinh_cu", "khoa_tinh_moi"]
+    for cot in ("khoa_tinh_cu", "khoa_tinh_moi"):
+        co_tien_to = df[cot].str.startswith(("tinh", "thanhpho"))
+        assert not co_tien_to.any(), f"{cot} con tien to: {df.loc[co_tien_to, cot].tolist()}"
+
+
+def test_nap_du_lieu_dinh_dang_la(tmp_path):
+    """Tep .txt tao trong tmp_path: khong lop nao nhan ra nen phat DinhDangLoi."""
+    tep = tmp_path / "khong_ro.txt"
+    tep.write_text("abc", encoding="utf-8")
+    with pytest.raises(DinhDangLoi):
+        nap_du_lieu(tep)
