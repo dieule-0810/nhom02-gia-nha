@@ -50,6 +50,78 @@ class NguonParquet(NguonDuLieu):
         cac_phan = [pd.read_parquet(t, columns=self.cot) for t in tep]
         return pd.concat(cac_phan, ignore_index=True)
 
+class NguonJsonStat(NguonDuLieu):
+    """Doc bang thu nhap JSON-stat cua Cuc Thong ke thanh bang doc: mot dong mot tinh-nam."""
+
+
+    COT_BAT_BUOC = ("ten_tinh", "nam", "la_so_bo", "thu_nhap_nghin_dong")
+
+
+    @classmethod
+    def nhan_ra(cls, duong_dan: Path) -> bool:
+        """True khi la tep .json co khoa cap ngoai 'dataset' (JSON-stat xuat tu PX-Web)."""
+        if not (duong_dan.is_file() and duong_dan.suffix.lower() == ".json"):
+            return False
+        try:
+            with open(duong_dan, encoding="utf-8") as f:
+                du_lieu = json.loads(f.read().rstrip("\x00"))
+        except (OSError, ValueError):
+            return False
+        return isinstance(du_lieu, dict) and "dataset" in du_lieu
+
+
+    @staticmethod
+    def tach_nam(nhan: str) -> tuple[int, bool]:
+        """Tach nhan nam cua PX-Web thanh so nam va co so bo.
+
+
+        Tham so:
+            nhan: nhan nam, vi du "2024" hoac "So bo 2025".
+        Tra ve:
+            Cap (nam, la_so_bo), vi du (2025, True).
+        Ngoai le:
+            DinhDangLoi: khi nhan khong chua nam bon chu so.
+        """
+        kq = re.search(r"\d{4}", nhan)
+        if kq is None:
+            raise DinhDangLoi(f"Nhan nam khong chua nam bon chu so: {nhan!r}")
+        thuong = nhan.lower()
+        la_so_bo = "sơ bộ" in thuong or "so bo" in thuong
+        return int(kq.group()), la_so_bo
+
+
+    def _doc_tho(self) -> pd.DataFrame:
+        """Bo ky tu NUL cuoi tep, doc JSON bang UTF-8, lay dataset va trai phang dataset.value theo thu tu chieu trong dataset.dimension.id."""
+        with open(self.duong_dan, encoding="utf-8") as f:
+            noi_dung = f.read().rstrip("\x00")
+        ds = json.loads(noi_dung).get("dataset", {})
+        if ds.get("dimension", {}).get("id") != ["Tỉnh/Thành phố", "Năm"]:
+            raise DinhDangLoi(f"{self!r}: dataset.dimension.id khong phai ['Tỉnh/Thành phố', 'Năm']")
+        # Trải phẳng value theo dimension.id, tách năm cho nhãn năm, chuyển sang to_numeric(errors="coerce")
+        thu_tu = {}
+        for ten in ("Tỉnh/Thành phố", "Năm"):
+            cat = ds["dimension"][ten]["category"]
+            chi_so = cat["index"]
+            ma = list(chi_so) if isinstance(chi_so, list) else sorted(chi_so, key=chi_so.get)
+            nhan = cat.get("label", {})
+            thu_tu[ten] = [nhan.get(m, m) for m in ma]
+
+        cac_tinh = thu_tu["Tỉnh/Thành phố"]
+        cac_nam = [self.tach_nam(n) for n in thu_tu["Năm"]]
+        gia_tri = ds.get("value", [])
+        if len(gia_tri) != len(cac_tinh) * len(cac_nam):
+            raise DinhDangLoi(f"{self!r}: so o gia_tri {len(gia_tri)} khong bang so tinh x so nam {len(cac_tinh)*len(cac_nam)}")
+
+        dong = []
+        so_luong_nam = len(cac_nam)
+        for i, tinh in enumerate(cac_tinh):
+            for j, (nam, so_bo) in enumerate(cac_nam):
+                chi_so = i * so_luong_nam + j
+                dong.append((tinh, nam, so_bo, gia_tri[chi_so]))
+
+        df = pd.DataFrame(dong, columns=list(self.COT_BAT_BUOC))
+        df["thu_nhap_nghin_dong"] = pd.to_numeric(df["thu_nhap_nghin_dong"], errors="coerce").astype("float64")
+        return df
 
 def nap_du_lieu(duong_dan: str | Path) -> pd.DataFrame:
     """Doc mot nguon du lieu bat ky cua de tai thanh bang.
