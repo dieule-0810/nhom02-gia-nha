@@ -156,10 +156,10 @@ class LamSachTinRao:
         cau_hinh = self.cau_hinh
         dung_loai = bang[COT_LOAI_NHA].isin(cau_hinh.lay("loai_nha_o"))
         dung_gia = bang[COT_GIA].between(
-            cau_hinh.lay("Gia_toi_thieu"), cau_hinh.lay("Gia_toi_da"))
+            cau_hinh.lay("gia_toi_thieu"), cau_hinh.lay("gia_toi_da"))
         dung_dt = bang[COT_DIEN_TICH].between(
-            cau_hinh.lay("Dien_tich_toi_thieu"),
-            cau_hinh.lay("Dien_tich_toi_da"))
+            cau_hinh.lay("dien_tich_toi_thieu"),
+            cau_hinh.lay("dien_tich_toi_da"))
         logger.info("Loai bo: sai loai nha %d, sai gia %d, sai dien tich %d",
                     (~dung_loai).sum(), (~dung_gia).sum(), (~dung_dt).sum())
         return bang[dung_loai & dung_gia & dung_dt]
