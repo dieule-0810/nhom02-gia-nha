@@ -41,6 +41,7 @@ dong_tong_hop: ["CẢ NƯỚC", "Đồng bằng sông Hồng", "Trung du và mi�
                 "Bắc Trung Bộ và duyên hải miền Trung", "Tây Nguyên", "Đông Nam Bộ",
                 "Đồng bằng sông Cửu Long"]
 tien_to_tinh: [thanhpho, tinh, tp]
+huong_ghep: ["Đông Nam", "Đông Bắc", "Tây Nam", "Tây Bắc"]  # "Đông - Nam" -> "Đông Nam"
 bi_danh_tinh:
   "Thừa Thiên Huế": "Huế"                # dữ liệu thật không có, tệp mẫu kiểm thử có
 nam_thu_nhap: 2025
