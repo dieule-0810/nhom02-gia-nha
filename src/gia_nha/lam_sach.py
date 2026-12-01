@@ -154,7 +154,7 @@ class LamSachTinRao:
     def _loc_bat_thuong(self, bang: pd.DataFrame) -> pd.DataFrame:
         """Giữ dòng có loại nhà, giá, diện tích nằm trong ngưỡng"""
         cau_hinh = self.cau_hinh
-        dung_loai = bang[COT_LOAI_NHA].isin(cau_hinh.lay("Loai_nha_o"))
+        dung_loai = bang[COT_LOAI_NHA].isin(cau_hinh.lay("loai_nha_o"))
         dung_gia = bang[COT_GIA].between(
             cau_hinh.lay("Gia_toi_thieu"), cau_hinh.lay("Gia_toi_da"))
         dung_dt = bang[COT_DIEN_TICH].between(
