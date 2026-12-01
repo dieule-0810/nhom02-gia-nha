@@ -4,3 +4,9 @@ pyarrow==26.0.1
 python-dateutil==4.0.0
 tzdata==2026.6
 ipykernel==7.4.0
+
+# Cho cau_hinh.py
+PyYAML==6.0.3
+
+# Cho tests/
+pytest==9.2.0
