@@ -21,6 +21,7 @@ import pytest
 from gia_nha.cau_hinh import CauHinhLoi
 from gia_nha.lop_co_so import DinhDangLoi
 from gia_nha.nap import NguonParquet, nap_du_lieu
+from gia_nha.cau_hinh import CauHinh, CauHinhLoi
 
 MAU = Path(__file__).parent / "du_lieu_mau"
 THU_MUC_TIN_RAO = MAU / "raw" / "tin_rao"
@@ -35,7 +36,11 @@ def _tim(mau_ten: str) -> Path:
 
 
 def test_nap_du_lieu_parquet():
-    """Thu muc raw/tin_rao: 2 shard, 8 dong, chi so lien 0-7, du 19 cot co description."""
+    """nap_du_lieu doc thu muc tin rao mau (2 shard) thanh mot bang.
+
+    Kiem tra: tong 8 dong; chi so lien 0-7 (noi doc, ignore_index=True); cac cot
+    bang dung danh sach cot_tin_rao trong cau_hinh.yaml (19 cot).
+    """
     shards = sorted(THU_MUC_TIN_RAO.glob("shard_*.parquet"))
     if not shards:
         pytest.skip(f"Khong thay shard_*.parquet trong {THU_MUC_TIN_RAO}")
@@ -45,8 +50,11 @@ def test_nap_du_lieu_parquet():
 
     assert len(df) == 8
     assert list(df.index) == list(range(8))  # noi doc, ignore_index=True
-    assert df.shape[1] == 19
-    assert "description" in df.columns
+    
+    cot_cau_hinh = list(CauHinh.tu_tep().cot_tin_rao)
+    assert len(cot_cau_hinh) == 19
+    assert set(df.columns) == set(cot_cau_hinh)
+
 
 
 def test_nap_parquet_cot_tin_rao_thieu(tmp_path):
