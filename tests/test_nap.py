@@ -82,4 +82,57 @@ def test_nap_parquet_cot_tin_rao_thieu(tmp_path):
     with pytest.raises(CauHinhLoi, match="cot_tin_rao"):
         NguonParquet(tmp_path, cot=["name"])
 
+def test_nap_du_lieu_json_stat():
+    """Kiem thu nap_du_lieu doc tep thu_nhap.json thanh bang 560 dong.
 
+    Kiem tra 70 dia danh x 8 nam, cot `nam` kieu so nguyen va cac dong
+    nam 2025 deu co co `la_so_bo` bang True.
+
+    Ngoai le:
+        pytest.skip.Exception: khi khong tim thay tep `thu_nhap*.json` mau.
+        AssertionError: khi so dong, kieu du lieu `nam` hoac co `la_so_bo` sai.
+    """
+    df = nap_du_lieu(_tim("thu_nhap*.json"))
+
+    assert len(df) == 560
+    assert df["ten_tinh"].nunique() == 70
+    assert df["nam"].nunique() == 8
+    assert len(df) == df["ten_tinh"].nunique() * df["nam"].nunique()
+    assert pd.api.types.is_integer_dtype(df["nam"])
+
+    nam_2025 = df["nam"] == 2025
+    assert nam_2025.any()
+    assert df.loc[nam_2025, "la_so_bo"].all()
+
+
+def test_nap_du_lieu_bang_tra():
+    """Kiem thu nap_du_lieu doc converter_2025.json va chuan hoa ten tinh.
+
+    Kiem tra bang gom hai cot `khoa_tinh_cu`, `khoa_tinh_moi` va khong con
+    tien to `tinh` hoac `thanhpho`.
+
+    Ngoai le:
+        pytest.skip.Exception: khi khong tim thay tep `converter_2025.json` mau.
+        AssertionError: khi ten cot sai hoac gia tri con chua tien to dia danh.
+    """
+    df = nap_du_lieu(_tim("converter_2025.json"))
+
+    assert list(df.columns) == ["khoa_tinh_cu", "khoa_tinh_moi"]
+    for cot in ("khoa_tinh_cu", "khoa_tinh_moi"):
+        co_tien_to = df[cot].str.startswith(("tinh", "thanhpho"))
+        assert not co_tien_to.any(), f"{cot} con tien to: {df.loc[co_tien_to, cot].tolist()}"
+
+
+def test_nap_du_lieu_dinh_dang_la(tmp_path):
+    """Kiem thu nap_du_lieu phat DinhDangLoi khi gap dinh dang tep khong ho tro.
+
+    Tham so:
+        tmp_path: thu muc tam do pytest cung cap.
+
+    Ngoai le:
+        AssertionError: khi nap_du_lieu khong phat DinhDangLoi cho tep .txt.
+    """
+    tep = tmp_path / "khong_ro.txt"
+    tep.write_text("abc", encoding="utf-8")
+    with pytest.raises(DinhDangLoi):
+        nap_du_lieu(tep)
