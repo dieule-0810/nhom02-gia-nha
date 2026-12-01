@@ -22,6 +22,15 @@ class NguonParquet(NguonDuLieu):
 
 
     def __init__(self, duong_dan: str | Path, cot: list[str] | None = None) -> None:
+        """Khoi tao nguon du lieu Parquet va kiem tra cac cot bat buoc.
+
+        Tham so:
+            duong_dan: duong dan toi tep .parquet hoac thu muc chua cac tep .parquet.
+            cot: danh sach ten cot can nap; mac dinh lay tu cau_hinh.cot_tin_rao.
+
+        Ngoai le:
+            CauHinhLoi: khi danh sach cot thieu it nhat mot cot trong COT_BAT_BUOC.
+        """
         super().__init__(duong_dan)
         self.cot = list(cot) if cot is not None else list(CauHinh.tu_tep().cot_tin_rao)
         thieu = set(self.COT_BAT_BUOC) - set(self.cot)
@@ -31,7 +40,14 @@ class NguonParquet(NguonDuLieu):
 
     @classmethod
     def nhan_ra(cls, duong_dan: Path) -> bool:
-        """True khi la tep .parquet, hoac thu muc chua it nhat mot tep .parquet."""
+        """Kiem tra duong dan co phai nguon Parquet hop le hay khong.
+
+        Tham so:
+            duong_dan: duong dan tep hoac thu muc can kiem tra.
+
+        Tra ve:
+            True neu la tep .parquet hoac thu muc co it nhat mot tep .parquet; nguoc lai False.
+        """
         if duong_dan.is_file():
             return duong_dan.suffix.lower() == ".parquet"
         if duong_dan.is_dir():
@@ -40,7 +56,11 @@ class NguonParquet(NguonDuLieu):
 
 
     def _doc_tho(self) -> pd.DataFrame:
-        """Doc cac phan theo thu tu ten tep, chi cac cot trong self.cot, roi noi doc."""
+        """Doc cac tep Parquet theo thu tu ten va noi thanh mot bang du lieu.
+
+        Tra ve:
+            Bang du lieu gom cac cot trong `self.cot`, hoac bang rong neu khong co tep shard_*.parquet.
+        """
         if self.duong_dan.is_dir():
             tep = sorted(self.duong_dan.glob("shard_*.parquet")) # tin rao thô
         else:
