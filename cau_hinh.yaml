@@ -1,26 +1,51 @@
-# cau_hinh.yaml; cac nguong hien tai la nguong tam de thiet ke pipeline (se khao sat o notebook 1.1) va phan bien giua loc gia thap voi tin cho thue
-thu_muc_du_lieu: data                    # chay.py: nap_du_lieu(thu_muc_du_lieu / nguon[k])
-thu_muc_du_lieu_mau: tests/du_lieu_mau   # pytest; cung cau truc thu muc voi data/
-nguon:                                   # tuong doi voi hai thu muc tren
+# Giá trị chốt ở notebooks/1.1-khao-sat-truoc-lam-sach.ipynb (số mục ghi trong ngoặc)
+
+# Đường dẫn
+thu_muc_du_lieu: data                    # nap_du_lieu(thu_muc_du_lieu / nguon[k])
+thu_muc_du_lieu_mau: tests/du_lieu_mau   # dùng cho pytest, cùng cấu trúc với data/
+nguon:                                   # tương đối với hai thư mục trên
   tin_rao: raw/tin_rao
   thu_nhap: raw/thu_nhap.json
   bang_tra: external/converter_2025.json
-dau_ra:                                  # tuong doi voi goc kho
+dau_ra:                                  # tương đối với gốc kho
   interim: data/interim
   processed: data/processed
   ket_qua: ket_qua
-cot_tin_rao: [name, description, property_type_name, province_name, district_name, ward_name, street_name, project_name, price, area, floor_count, frontage_width, house_depth, road_width, bedroom_count, bathroom_count, house_direction, balcony_direction, published_at]
-loai_nha_o: ["Nhà", "Căn hộ chung cư", "Biệt thự/Nhà liền kề", "Shophouse"]
-gia_toi_thieu: 100000000           # VND, 100 trieu; loai price = 0 va tin cho thue
-gia_toi_da: 500000000000            # VND, 500 ty; loai gia go nham
-dien_tich_toi_thieu: 10             # m2
-dien_tich_toi_da: 1000              # m2
-cot_bat_buoc: [price, area, province_name, published_at]
-cot_trung: [province_name, district_name, ward_name, property_type_name, area, price, ma_mo_ta, street_name, project_name, bedroom_count, floor_count]
+cot_tin_rao: [name, description, property_type_name, province_name, district_name, ward_name,
+              street_name, project_name, price, area, floor_count, frontage_width, house_depth,
+              road_width, bedroom_count, bathroom_count, house_direction, balcony_direction, published_at]
+
+# Phạm vi
+loai_nha_o: ["Nhà", "Căn hộ chung cư", "Biệt thự/Nhà liền kề"]
+
+# Ngưỡng theo loại. Giá: đồng, diện tích: m2. Tin ngoài ngưỡng bị loại
+gia_toi_thieu: {"Nhà": 400000000, "Căn hộ chung cư": 320000000, "Biệt thự/Nhà liền kề": 900000000}
+gia_toi_da: {"Nhà": 520000000000, "Căn hộ chung cư": 110000000000, "Biệt thự/Nhà liền kề": 530000000000}
+dien_tich_toi_thieu: {"Nhà": 10, "Căn hộ chung cư": 20, "Biệt thự/Nhà liền kề": 30}
+dien_tich_toi_da: {"Nhà": 2100, "Căn hộ chung cư": 500, "Biệt thự/Nhà liền kề": 3300}
+
+# Giá trị vượt mốc được coi là thiếu, không loại tin. Cột không liệt kê là không áp dụng cho loại đó.
+thuoc_tinh_toi_da:
+  "Nhà": {floor_count: 11, bedroom_count: 41, bathroom_count: 39, frontage_width: 53, road_width: 100}
+  "Căn hộ chung cư": {bedroom_count: 5, bathroom_count: 5}
+  "Biệt thự/Nhà liền kề": {floor_count: 9, bedroom_count: 20, bathroom_count: 20, frontage_width: 68, road_width: 120}
+
+# Dòng giữ lại.
+gia_tri_thieu_gia: [0]
+cot_bat_buoc: [price, area, province_name, published_at, property_type_name]
+cot_trung: [province_name, district_name, ward_name, street_name, project_name,
+            property_type_name, price, area, bedroom_count, ma_mo_ta]   # ma_mo_ta: mã của description
+
+# Ghép ba nguồn
+dong_tong_hop: ["CẢ NƯỚC", "Đồng bằng sông Hồng", "Trung du và miền núi phía Bắc",
+                "Bắc Trung Bộ và duyên hải miền Trung", "Tây Nguyên", "Đông Nam Bộ",
+                "Đồng bằng sông Cửu Long"]
+tien_to_tinh: [thanhpho, tinh, tp]
 bi_danh_tinh:
-  "Thừa Thiên Huế": "Huế"
+  "Thừa Thiên Huế": "Huế"                # dữ liệu thật không có, tệp mẫu kiểm thử có
 nam_thu_nhap: 2025
-so_tin_toi_thieu: 30
-ti_le_khong_khop_toi_da: 0.01       # notebook 1.0: 0 dong khong khop
+ti_le_khong_khop_toi_da: 0.0             # 28/34 tỉnh chiếm dưới 1% số tin nên không nới
+so_tin_toi_thieu: 300
+
 dpi: 150
 seed: 20262
