@@ -10,3 +10,6 @@ PyYAML==6.0.3
 
 # Cho tests/
 pytest==9.2.0
+
+# Cho notebooks/
+matplotlib==3.10.8
