@@ -35,7 +35,7 @@ class DinhDangLoi(DuLieuLoi):
 class KhoaKhongKhopError(DuLieuLoi):
     """Bang ben phai trung khoa, hoac ti le dong khong ghep duoc vuot nguong."""
 
-# src/gia_nha/lop_co_so.py (tiep)
+# Lop cha cua hai lop doc nguon du lieu trong nap.py
 class NguonDuLieu(ABC):
     """Giao dien chung cho moi nguon: doc tep thanh DataFrame va kiem tra cot."""
 
@@ -133,3 +133,40 @@ class NguonDuLieu(ABC):
     def __repr__(self) -> str:
         """Dang NguonJsonStat('data/raw/thu_nhap.json'), dung trong nhat ky."""
         return f"{type(self).__name__}({self.duong_dan.as_posix()!r})"
+
+# Lop cha cua hai lop chuan hoa trong lam_sach.py; 
+class ChuanHoaDanhMuc(ABC):
+    """Chuan hoa mot cot danh muc theo tung gia tri duy nhat va dem so o da viet lai."""
+
+    def __init__(self) -> None:
+        self._so_lan_sua = 0
+
+    def chuan_hoa(self, cot: pd.Series) -> pd.Series:
+        """Chuan hoa mot cot va cong don so o da viet lai.
+
+        Tham so:
+            cot: cot danh muc, co the co gia tri thieu.
+        Tra ve:
+            Cot moi cung chi so; o thieu giu nguyen la thieu.
+        """
+        # Chay quy tac mot lan cho moi gia tri duy nhat roi map lai (notebook 1.1 muc 0.3,
+        # ham ap_dung_theo_gia_tri), khong .apply tung dong.
+        bang_anh_xa = {
+            gia_tri: self._chuan_hoa_gia_tri(gia_tri) for gia_tri in cot.dropna().unique()
+        }
+        cot_moi = cot.map(bang_anh_xa)
+        self._so_lan_sua += int((cot.notna() & (cot_moi != cot)).sum())
+        return cot_moi
+
+    @abstractmethod
+    def _chuan_hoa_gia_tri(self, gia_tri: str) -> str:
+        """Quy tac cho mot gia tri; moi lop con cai de."""
+
+    @property
+    def so_lan_sua(self) -> int:
+        """Tong so o da viet lai qua moi lan goi chuan_hoa."""
+        return self._so_lan_sua
+
+    def __repr__(self) -> str:
+        """Dang ChuanHoaHuong(12 lan sua), dung trong nhat ky."""
+        return f"{type(self).__name__}({self._so_lan_sua} lan sua)"
