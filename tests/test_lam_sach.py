@@ -7,6 +7,7 @@ from gia_nha.lam_sach import (
     ChuanHoaDiaDanh,
     ChuanHoaHuong,
     GhepNguon,
+    LamSachTinRao,
     lam_sach,
     thong_ke_lam_sach,
 )
@@ -110,6 +111,15 @@ def test_thong_ke_lam_sach_tinh_tay():
         "kieu_sai": 1,            # giá "abc" (4)
         "danh_muc_chuan_hoa": 2,  # "Hà Nội" -> "hanoi" (0), "Hồ Chí Minh" -> "hochiminh" (5)
     }
+
+
+def test_lam_sach_va_thong_ke_khop_hai_ham_rieng(cfg):
+    truoc = _bang_tinh_tay()
+    bo = LamSachTinRao(cfg, ChuanHoaDiaDanh(cfg.bi_danh_tinh, cfg.tien_to_tinh),
+                       ChuanHoaHuong(cfg.huong_ghep))
+    sach, thong_ke = bo.lam_sach_va_thong_ke(truoc)
+    pd.testing.assert_frame_equal(sach, lam_sach(truoc))
+    assert thong_ke == thong_ke_lam_sach(truoc, sach)
 
 
 def _ghep_mau(cfg, df_mau, sach):
