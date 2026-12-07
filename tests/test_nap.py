@@ -18,10 +18,9 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from gia_nha.cau_hinh import CauHinhLoi
-from gia_nha.lop_co_so import DinhDangLoi
-from gia_nha.nap import NguonParquet, nap_du_lieu
 from gia_nha.cau_hinh import CauHinh, CauHinhLoi
+from gia_nha.lop_co_so import BangRongError, DinhDangLoi, ThieuCotError
+from gia_nha.nap import NguonParquet, nap_du_lieu
 
 MAU = Path(__file__).parent / "du_lieu_mau"
 THU_MUC_TIN_RAO = MAU / "raw" / "tin_rao"
@@ -136,3 +135,27 @@ def test_nap_du_lieu_dinh_dang_la(tmp_path):
     tep.write_text("abc", encoding="utf-8")
     with pytest.raises(DinhDangLoi):
         nap_du_lieu(tep)
+
+
+def test_nap_du_lieu_bang_rong(tmp_path):
+    """Kiem thu nap_du_lieu phat BangRongError khi tep Parquet du cot nhung khong co dong.
+
+    Tham so:
+        tmp_path: thu muc tam do pytest cung cap.
+    """
+    mau = nap_du_lieu(THU_MUC_TIN_RAO)
+    mau.iloc[0:0].to_parquet(tmp_path / "shard_0000.parquet")
+    with pytest.raises(BangRongError):
+        nap_du_lieu(tmp_path)
+
+
+def test_nap_du_lieu_thieu_cot(tmp_path):
+    """Kiem thu nap_du_lieu phat ThieuCotError, ghi ro ten cot, khi tep Parquet thieu cot price.
+
+    Tham so:
+        tmp_path: thu muc tam do pytest cung cap.
+    """
+    mau = nap_du_lieu(THU_MUC_TIN_RAO)
+    mau.drop(columns=["price"]).to_parquet(tmp_path / "shard_0000.parquet")
+    with pytest.raises(ThieuCotError, match="price"):
+        nap_du_lieu(tmp_path)
