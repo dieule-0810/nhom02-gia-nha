@@ -50,3 +50,10 @@ so_tin_toi_thieu: 300
 
 dpi: 150
 seed: 20262
+
+# Chỉ chay.py đọc hai khóa dưới (CauHinh bỏ qua)
+cot_tong_hop: [province_name, property_type_name]   # tham số theo của tong_hop
+tom_tat:                                 # ghi vào ket_qua/tom_tat.json
+  nhom: "02"
+  thanh_vien: []                         # điền MSSV, ví dụ ["23110001", "23110002"]
+  cau_hoi: "(điền câu hỏi phân tích)"

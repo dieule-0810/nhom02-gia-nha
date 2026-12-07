@@ -6,10 +6,17 @@ from gia_nha.cau_hinh import CauHinh, CauHinhLoi
 from gia_nha.lam_sach import (
     ChuanHoaDiaDanh,
     ChuanHoaHuong,
+    GhepNguon,
+    LamSachTinRao,
     lam_sach,
     thong_ke_lam_sach,
 )
-from gia_nha.lop_co_so import BangRongError, CotToanThieuError, ThieuCotError
+from gia_nha.lop_co_so import (
+    BangRongError,
+    CotToanThieuError,
+    KhoaKhongKhopError,
+    ThieuCotError,
+)
 
 def test_lam_sach_thuong(df_mau):
     sach = lam_sach(df_mau)
@@ -104,6 +111,47 @@ def test_thong_ke_lam_sach_tinh_tay():
         "kieu_sai": 1,            # giá "abc" (4)
         "danh_muc_chuan_hoa": 2,  # "Hà Nội" -> "hanoi" (0), "Hồ Chí Minh" -> "hochiminh" (5)
     }
+
+
+def test_lam_sach_va_thong_ke_khop_hai_ham_rieng(cfg):
+    truoc = _bang_tinh_tay()
+    bo = LamSachTinRao(cfg, ChuanHoaDiaDanh(cfg.bi_danh_tinh, cfg.tien_to_tinh),
+                       ChuanHoaHuong(cfg.huong_ghep))
+    sach, thong_ke = bo.lam_sach_va_thong_ke(truoc)
+    pd.testing.assert_frame_equal(sach, lam_sach(truoc))
+    assert thong_ke == thong_ke_lam_sach(truoc, sach)
+
+
+def _ghep_mau(cfg, df_mau, sach):
+    """Ghép bảng sạch với thu nhập và bảng tra của dữ liệu mẫu."""
+    from gia_nha import nap_du_lieu
+
+    bo_ghep = GhepNguon(cfg, ChuanHoaDiaDanh(cfg.bi_danh_tinh, cfg.tien_to_tinh))
+    thu_nhap = bo_ghep.lam_sach_thu_nhap(
+        nap_du_lieu(cfg.thu_muc_du_lieu_mau / cfg.nguon["thu_nhap"]))
+    bang_tra = bo_ghep.lam_sach_bang_tra(
+        nap_du_lieu(cfg.thu_muc_du_lieu_mau / cfg.nguon["bang_tra"]), df_mau["province_name"])
+    return bo_ghep, thu_nhap, bo_ghep.ghep(sach, thu_nhap, bang_tra)
+
+
+def test_ghep_nguon_thuong(cfg, df_mau):
+    sach = lam_sach(df_mau)
+    bo_ghep, thu_nhap, da_ghep = _ghep_mau(cfg, df_mau, sach)
+    # Bảng thu nhập bỏ 7 dòng tổng hợp x 8 năm
+    assert len(thu_nhap) == 560 - 7 * 8
+    assert not thu_nhap["ten_tinh"].isin(cfg.dong_tong_hop).any()
+    assert len(da_ghep) == len(sach)
+    assert da_ghep["tinh_moi"].notna().all()
+    assert da_ghep[bo_ghep.cot_thu_nhap].notna().all()
+    don_gia = da_ghep["price"] / da_ghep["area"] / 1_000_000
+    pd.testing.assert_series_equal(da_ghep["don_gia"], don_gia, check_names=False)
+
+
+def test_ghep_nguon_khoa_khong_khop(cfg, df_mau):
+    sach = lam_sach(df_mau)
+    sach.loc[sach.index[0], "province_name"] = "tinhkhongco"
+    with pytest.raises(KhoaKhongKhopError, match="tinhkhongco"):
+        _ghep_mau(cfg, df_mau, sach)
 
 
 def test_chuan_hoa_dia_danh_va_bi_danh(cfg):
