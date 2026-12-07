@@ -121,7 +121,23 @@ class LamSachTinRao:
         self.chuan_hoa_dia_danh = chuan_hoa_dia_danh
         self.chuan_hoa_huong = chuan_hoa_huong
 
-    # ----- Hai phuong thuc cong khai -----
+    # ----- Cac phuong thuc cong khai -----
+
+    def lam_sach_va_thong_ke(self, df: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, int]]:
+        """Lam sach va thong ke trong mot lan chay cac buoc (nhanh va it bo nho hon goi rieng).
+
+        Tham so:
+            df: bang tin rao tho; khong bi sua.
+
+        Tra ve:
+            Cap (bang da lam sach, tu dien bon khoa nhu thong_ke).
+
+        Ngoai le:
+            BangRongError, ThieuCotError, CotToanThieuError: nhu lam_sach.
+        """
+        bang, so_dong = self._chay_cac_buoc(df)
+        self._ghi_nhat_ky(so_dong)
+        return bang, self._tinh_thong_ke(df, bang, so_dong)
 
     def lam_sach(self, df: pd.DataFrame) -> pd.DataFrame:
         """Lam sach bang tin rao va ghi so dong vao, ra, bi loai cua tung buoc vao nhat ky.
@@ -138,8 +154,7 @@ class LamSachTinRao:
             CotToanThieuError: khi mot cot bat buoc toan gia tri thieu.
         """
         bang, so_dong = self._chay_cac_buoc(df)
-        for ten_buoc, vao, ra in so_dong:
-            logger.info("%s: vào %d, ra %d, loại %d", ten_buoc, vao, ra, vao - ra)
+        self._ghi_nhat_ky(so_dong)
         return bang
 
     def thong_ke(self, truoc: pd.DataFrame, sau: pd.DataFrame) -> dict[str, int]:
@@ -159,6 +174,23 @@ class LamSachTinRao:
             BangRongError, ThieuCotError, CotToanThieuError: nhu lam_sach.
         """
         _, so_dong = self._chay_cac_buoc(truoc)
+        return self._tinh_thong_ke(truoc, sau, so_dong)
+
+    # ----- Nhat ky va thong ke -----
+
+    @staticmethod
+    def _ghi_nhat_ky(so_dong: list[tuple[str, int, int]]) -> None:
+        """Ghi so dong vao, ra, bi loai cua tung buoc."""
+        for ten_buoc, vao, ra in so_dong:
+            logger.info("%s: vào %d, ra %d, loại %d", ten_buoc, vao, ra, vao - ra)
+
+    def _tinh_thong_ke(
+        self,
+        truoc: pd.DataFrame,
+        sau: pd.DataFrame,
+        so_dong: list[tuple[str, int, int]],
+    ) -> dict[str, int]:
+        """Tinh bon so thong ke tu bang truoc, bang sau va so dong cua tung buoc."""
         so_loai = {ten_buoc: vao - ra for ten_buoc, vao, ra in so_dong}
         return {
             "gia_tri_thieu": (self._dem_gia_thieu(truoc) + self._dem_chuoi_rong(truoc)
@@ -189,15 +221,18 @@ class LamSachTinRao:
     def _chay_cac_buoc(
         self, df: pd.DataFrame
     ) -> tuple[pd.DataFrame, list[tuple[str, int, int]]]:
-        """Chay lan luot cac buoc tren mot ban sao cua df.
+        """Chay lan luot cac buoc tren mot ban sao nong cua df (df khong bi sua).
 
         Tra ve:
             Bang da lam sach va danh sach (ten buoc, so dong vao, so dong ra).
         """
         self._kiem_tra_dau_vao(df)
+        # Ma hoa mo ta dau tien: cot description chiem phan lon bo nho, bo som de cac buoc
+        # sau (ke ca bo trung hoan toan) khong phai sao chep va bam chuoi dai.
+        # Moi mo ta ung voi dung mot ma nen bo trung theo ma cho ket qua nhu bo trung theo chu.
         cac_buoc = [
-            (BUOC_TRUNG_TOAN_BO, self._bo_trung_toan_bo),
             ("Mã hóa mô tả", self._ma_hoa_mo_ta),
+            (BUOC_TRUNG_TOAN_BO, self._bo_trung_toan_bo),
             ("Chuỗi rỗng thành thiếu", self._lam_sach_chuoi_rong),
             ("Ép kiểu", self._ep_kieu),
             ("Chuẩn hóa danh mục", self._chuan_hoa_danh_muc),
@@ -208,7 +243,9 @@ class LamSachTinRao:
             ("Vượt mốc thành thiếu", self._xu_ly_vuot_moc),
             ("Bỏ cột tiêu đề", self._bo_cot_tieu_de),
         ]
-        bang = df.copy()
+        # Ban sao nong: khong chep du lieu; pandas 3 (copy-on-write) bao dam gan cot
+        # tren bang khong lam doi df
+        bang = df.copy(deep=False)
         so_dong = []
         for ten_buoc, buoc in cac_buoc:
             vao = len(bang)
@@ -225,8 +262,9 @@ class LamSachTinRao:
     def _ma_hoa_mo_ta(bang: pd.DataFrame) -> pd.DataFrame:
         """Thay cot mo ta dai bang ma so ma_mo_ta (cung mo ta thi cung ma)."""
         if COT_MO_TA in bang.columns:
-            bang["ma_mo_ta"] = bang[COT_MO_TA].groupby(bang[COT_MO_TA], dropna=False).ngroup()
+            ma = bang[COT_MO_TA].groupby(bang[COT_MO_TA], dropna=False).ngroup()
             bang = bang.drop(columns=[COT_MO_TA])
+            bang["ma_mo_ta"] = ma
         return bang
 
     @staticmethod
@@ -326,11 +364,12 @@ class LamSachTinRao:
 
     @staticmethod
     def _dem_chuoi_rong(truoc: pd.DataFrame) -> int:
-        """Dem o chu chi chua khoang trang."""
+        """Dem o chu rong hoac chi chua khoang trang."""
         tong = 0
         for cot in (COT_TIEU_DE, COT_MO_TA, "street_name", "project_name"):
-            if cot in truoc.columns:
-                tong += int((truoc[cot].dropna().astype(str).str.strip() == "").sum())
+            if cot in truoc.columns and pd.api.types.is_string_dtype(truoc[cot]):
+                # fullmatch tra ve True/False tung o, khong tao ban sao chuoi da cat khoang trang
+                tong += int(truoc[cot].str.fullmatch(r"\s*").eq(True).sum())
         return tong
 
     def _dem_vuot_moc(self, truoc: pd.DataFrame, sau: pd.DataFrame) -> int:
