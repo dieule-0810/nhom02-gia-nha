@@ -21,10 +21,18 @@ from gia_nha.lop_co_so import (
 def test_lam_sach_thuong(df_mau):
     sach = lam_sach(df_mau)
     assert len(sach) > 0
-    assert "name" not in sach.columns
-    assert "description" not in sach.columns
+    assert "tieu_de" not in sach.columns
+    assert "mo_ta" not in sach.columns
     assert "ma_mo_ta" in sach.columns
-    assert pd.api.types.is_datetime64_any_dtype(sach["published_at"])
+    assert pd.api.types.is_datetime64_any_dtype(sach["ngay_dang"])
+
+
+def test_lam_sach_doi_ten_cot(cfg, df_mau):
+    sach = lam_sach(df_mau)
+    # Bang sach khong con ten cot goc nao, va co du cac cot theo vai tro (tru hai cot bi bo)
+    assert not set(cfg.doi_ten_cot) & set(sach.columns)
+    bi_bo = {cfg.ten_cot["tieu_de"], cfg.ten_cot["mo_ta"]}
+    assert set(cfg.ten_cot.values()) - bi_bo <= set(sach.columns)
 
 def test_lam_sach_khong_sua_df(df_mau):
     ban_goc = df_mau.copy()
@@ -44,7 +52,7 @@ def test_lam_sach_thieu_cot(df_mau):
 def test_lam_sach_cot_toan_thieu(df_mau):
     bang_thieu = df_mau.copy()
     bang_thieu["price"] = None
-    with pytest.raises(CotToanThieuError, match="price"):
+    with pytest.raises(CotToanThieuError, match="gia"):
         lam_sach(bang_thieu)
 
 def test_thong_ke_lam_sach_khoa_va_kieu(df_mau):
@@ -143,13 +151,13 @@ def test_ghep_nguon_thuong(cfg, df_mau):
     assert len(da_ghep) == len(sach)
     assert da_ghep["tinh_moi"].notna().all()
     assert da_ghep[bo_ghep.cot_thu_nhap].notna().all()
-    don_gia = da_ghep["price"] / da_ghep["area"] / 1_000_000
+    don_gia = da_ghep["gia"] / da_ghep["dien_tich"] / 1_000_000
     pd.testing.assert_series_equal(da_ghep["don_gia"], don_gia, check_names=False)
 
 
 def test_ghep_nguon_khoa_khong_khop(cfg, df_mau):
     sach = lam_sach(df_mau)
-    sach.loc[sach.index[0], "province_name"] = "tinhkhongco"
+    sach.loc[sach.index[0], "tinh_cu"] = "tinhkhongco"
     with pytest.raises(KhoaKhongKhopError, match="tinhkhongco"):
         _ghep_mau(cfg, df_mau, sach)
 
@@ -175,21 +183,45 @@ def test_cau_hinh_thieu_khoa():
     with pytest.raises(CauHinhLoi):
         CauHinh._kiem_tra_khoa({"gia_toi_thieu": 100})
 
-def test_cau_hinh_khoang_nguoc():
-    with pytest.raises(CauHinhLoi):
-        CauHinh._kiem_tra_logic({
-            "nguon": {"tin_rao": "a", "thu_nhap": "b", "bang_tra": "c"},
-            "dau_ra": {"interim": "x"},
-            "cot_tin_rao": ["price", "area", "province_name", "published_at"],
-            "loai_nha_o": ["Nhà"],
-            "gia_tri_thieu_gia": [0],
-            "cot_bat_buoc": ["price"],
-            "cot_trung": ["price"],
-            "dong_tong_hop": ["CẢ NƯỚC"],
-            "tien_to_tinh": ["tp"],
-            "huong_ghep": ["Đông Nam"],
-            "gia_toi_thieu": {"Nhà": 500},
-            "gia_toi_da": {"Nhà": 100},
-            "dien_tich_toi_thieu": {"Nhà": 10},
-            "dien_tich_toi_da": {"Nhà": 1000},
-        })
+def _cau_hinh_nho(cfg):
+    """Từ điển cấu hình tối thiểu hợp lệ cho _kiem_tra_logic, ngưỡng lấy theo loại "Nhà"."""
+    return {
+        "nguon": {"tin_rao": "a", "thu_nhap": "b", "bang_tra": "c"},
+        "dau_ra": {"interim": "x"},
+        "cot_tin_rao": list(cfg.cot_tin_rao),
+        "doi_ten_cot": dict(cfg.doi_ten_cot),
+        "ten_cot": dict(cfg.ten_cot),
+        "loai_nha_o": ["Nhà"],
+        "gia_tri_thieu_gia": [0],
+        "cot_bat_buoc": ["gia"],
+        "cot_trung": ["gia"],
+        "dong_tong_hop": ["CẢ NƯỚC"],
+        "tien_to_tinh": ["tp"],
+        "huong_ghep": ["Đông Nam"],
+        "gia_toi_thieu": {"Nhà": 100},
+        "gia_toi_da": {"Nhà": 500},
+        "dien_tich_toi_thieu": {"Nhà": 10},
+        "dien_tich_toi_da": {"Nhà": 1000},
+    }
+
+def test_cau_hinh_nho_hop_le(cfg):
+    CauHinh._kiem_tra_logic(_cau_hinh_nho(cfg))
+
+def test_cau_hinh_thieu_vai_tro_cot(cfg):
+    du_lieu = _cau_hinh_nho(cfg)
+    del du_lieu["ten_cot"]["gia"]
+    with pytest.raises(CauHinhLoi, match="ten_cot thiếu vai trò: gia"):
+        CauHinh._kiem_tra_logic(du_lieu)
+
+def test_cau_hinh_cot_bat_buoc_ten_goc(cfg):
+    du_lieu = _cau_hinh_nho(cfg)
+    du_lieu["cot_bat_buoc"] = ["price"]
+    with pytest.raises(CauHinhLoi, match="cot_bat_buoc"):
+        CauHinh._kiem_tra_logic(du_lieu)
+
+def test_cau_hinh_khoang_nguoc(cfg):
+    du_lieu = _cau_hinh_nho(cfg)
+    du_lieu["gia_toi_thieu"] = {"Nhà": 500}
+    du_lieu["gia_toi_da"] = {"Nhà": 100}
+    with pytest.raises(CauHinhLoi, match="gia_toi_thieu"):
+        CauHinh._kiem_tra_logic(du_lieu)

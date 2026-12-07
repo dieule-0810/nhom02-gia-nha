@@ -6,6 +6,13 @@ import yaml
 class CauHinhLoi(Exception):
     """Ngoại lệ phát sinh khi tệp cấu hình thiếu khóa, sai kiểu hoặc sai giá trị."""
 
+# Các vai trò cột mà mã làm sạch dùng; ten_cot trong cấu hình phải có đủ
+VAI_TRO_COT = (
+    "tieu_de", "mo_ta", "loai_nha", "tinh", "duong", "du_an", "gia", "dien_tich", "ngay",
+    "so_tang", "so_phong_ngu", "so_phong_tam", "mat_tien", "chieu_sau", "duong_vao",
+    "huong_nha", "huong_ban_cong",
+)
+
 @dataclass(frozen=True)
 class CauHinh:
     """Lưu trữ và kiểm tra toàn bộ tham số cấu hình từ tệp cau_hinh.yaml."""
@@ -15,6 +22,8 @@ class CauHinh:
     nguon: dict[str, str]
     dau_ra: dict[str, Path]
     cot_tin_rao: list[str]
+    doi_ten_cot: dict[str, str]
+    ten_cot: dict[str, str]
     loai_nha_o: list[str]
     gia_toi_thieu: dict[str, float]
     gia_toi_da: dict[str, float]
@@ -94,9 +103,22 @@ class CauHinh:
             if not isinstance(du_lieu[ten], list):
                 raise CauHinhLoi(f"Khóa {ten} phải là danh sách")
 
-        tap_cot = set(du_lieu["cot_tin_rao"])
+        for ten in ("doi_ten_cot", "ten_cot"):
+            if not isinstance(du_lieu[ten], dict):
+                raise CauHinhLoi(f"Khóa {ten} phải là từ điển")
+        doi_ten = du_lieu["doi_ten_cot"]
+        if not set(doi_ten).issubset(du_lieu["cot_tin_rao"]):
+            raise CauHinhLoi("doi_ten_cot chứa cột không có trong cot_tin_rao")
+        thieu_vai_tro = [v for v in VAI_TRO_COT if v not in du_lieu["ten_cot"]]
+        if thieu_vai_tro:
+            raise CauHinhLoi("ten_cot thiếu vai trò: " + ", ".join(thieu_vai_tro))
+
+        # Tên cột trong bảng sạch: cột có trong doi_ten_cot lấy tên mới, cột khác giữ tên gốc
+        tap_cot = {doi_ten.get(cot, cot) for cot in du_lieu["cot_tin_rao"]}
+        if not set(du_lieu["ten_cot"].values()).issubset(tap_cot):
+            raise CauHinhLoi("ten_cot chứa cột không có trong bảng sau khi đổi tên")
         if not set(du_lieu["cot_bat_buoc"]).issubset(tap_cot):
-            raise CauHinhLoi("cot_bat_buoc chứa cột không có trong cot_tin_rao")
+            raise CauHinhLoi("cot_bat_buoc chứa cột không có trong bảng sau khi đổi tên")
 
         cac_loai = set(du_lieu["loai_nha_o"])
         for ten in ("gia", "dien_tich"):
@@ -127,6 +149,8 @@ class CauHinh:
             nguon=dict(du_lieu["nguon"]),
             dau_ra={k: Path(v) for k, v in du_lieu["dau_ra"].items()},
             cot_tin_rao=list(du_lieu["cot_tin_rao"]),
+            doi_ten_cot=dict(du_lieu["doi_ten_cot"]),
+            ten_cot=dict(du_lieu["ten_cot"]),
             loai_nha_o=list(du_lieu["loai_nha_o"]),
             gia_toi_thieu=dict(du_lieu["gia_toi_thieu"]),
             gia_toi_da=dict(du_lieu["gia_toi_da"]),

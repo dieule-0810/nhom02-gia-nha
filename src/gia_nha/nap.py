@@ -17,8 +17,9 @@ from .lop_co_so import DinhDangLoi, NguonDuLieu, ThieuCotError
 class NguonParquet(NguonDuLieu):
     """Doc va noi doc cac phan shard_*.parquet cua tin rao, chi lay cot trong cot_tin_rao."""
 
-    COT_BAT_BUOC = ("name", "property_type_name", "province_name", "district_name",
-                    "ward_name", "price", "area", "published_at", "description")
+    COT_BAT_BUOC = ("description", "property_type_name", "province_name", "district_name",
+                    "ward_name", "street_name", "project_name", "price", "area",
+                    "bedroom_count", "published_at")
 
     def __init__(self, duong_dan: str | Path, cot: list[str] | None = None) -> None:
         """Khoi tao nguon du lieu Parquet va kiem tra cac cot bat buoc.

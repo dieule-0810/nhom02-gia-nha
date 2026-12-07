@@ -15,6 +15,47 @@ cot_tin_rao: [name, description, property_type_name, province_name, district_nam
               street_name, project_name, price, area, floor_count, frontage_width, house_depth,
               road_width, bedroom_count, bathroom_count, house_direction, balcony_direction, published_at]
 
+# Tên cột. Dữ liệu thô giữ tên gốc; lam_sach đổi sang tên tiếng Việt ngay ở bước đầu,
+# mọi khóa bên dưới (cot_bat_buoc, cot_trung, thuoc_tinh_toi_da, cot_tong_hop) dùng tên sau khi đổi
+doi_ten_cot:                             # tên gốc trong dữ liệu thô: tên trong bảng sạch
+  name: tieu_de
+  description: mo_ta
+  property_type_name: loai_nha
+  province_name: tinh_cu
+  district_name: quan_huyen
+  ward_name: phuong_xa
+  street_name: duong
+  project_name: du_an
+  price: gia
+  area: dien_tich
+  floor_count: so_tang
+  frontage_width: mat_tien
+  house_depth: chieu_sau
+  road_width: duong_vao
+  bedroom_count: so_phong_ngu
+  bathroom_count: so_phong_tam
+  house_direction: huong_nha
+  balcony_direction: huong_ban_cong
+  published_at: ngay_dang
+ten_cot:                                 # vai trò mà mã dùng: tên cột trong bảng sạch
+  tieu_de: tieu_de
+  mo_ta: mo_ta
+  loai_nha: loai_nha
+  tinh: tinh_cu
+  duong: duong
+  du_an: du_an
+  gia: gia
+  dien_tich: dien_tich
+  ngay: ngay_dang
+  so_tang: so_tang
+  so_phong_ngu: so_phong_ngu
+  so_phong_tam: so_phong_tam
+  mat_tien: mat_tien
+  chieu_sau: chieu_sau
+  duong_vao: duong_vao
+  huong_nha: huong_nha
+  huong_ban_cong: huong_ban_cong
+
 # Phạm vi
 loai_nha_o: ["Nhà", "Căn hộ chung cư", "Biệt thự/Nhà liền kề"]
 
@@ -26,15 +67,15 @@ dien_tich_toi_da: {"Nhà": 2100, "Căn hộ chung cư": 500, "Biệt thự/Nhà 
 
 # Giá trị vượt mốc được coi là thiếu, không loại tin. Cột không liệt kê là không áp dụng cho loại đó.
 thuoc_tinh_toi_da:
-  "Nhà": {floor_count: 11, bedroom_count: 41, bathroom_count: 39, frontage_width: 53, road_width: 100}
-  "Căn hộ chung cư": {bedroom_count: 5, bathroom_count: 5}
-  "Biệt thự/Nhà liền kề": {floor_count: 9, bedroom_count: 20, bathroom_count: 20, frontage_width: 68, road_width: 120}
+  "Nhà": {so_tang: 11, so_phong_ngu: 41, so_phong_tam: 39, mat_tien: 53, duong_vao: 100}
+  "Căn hộ chung cư": {so_phong_ngu: 5, so_phong_tam: 5}
+  "Biệt thự/Nhà liền kề": {so_tang: 9, so_phong_ngu: 20, so_phong_tam: 20, mat_tien: 68, duong_vao: 120}
 
 # Dòng giữ lại.
 gia_tri_thieu_gia: [0]
-cot_bat_buoc: [price, area, province_name, published_at, property_type_name]
-cot_trung: [province_name, district_name, ward_name, street_name, project_name,
-            property_type_name, price, area, bedroom_count, ma_mo_ta]   # ma_mo_ta: mã của description
+cot_bat_buoc: [gia, dien_tich, tinh_cu, ngay_dang, loai_nha]
+cot_trung: [tinh_cu, quan_huyen, phuong_xa, duong, du_an,
+            loai_nha, gia, dien_tich, so_phong_ngu, ma_mo_ta]   # ma_mo_ta: mã của mo_ta
 
 # Ghép ba nguồn
 dong_tong_hop: ["CẢ NƯỚC", "Đồng bằng sông Hồng", "Trung du và miền núi phía Bắc",
@@ -52,7 +93,7 @@ dpi: 150
 seed: 20262
 
 # Chỉ chay.py đọc hai khóa dưới (CauHinh bỏ qua)
-cot_tong_hop: [province_name, property_type_name]   # tham số theo của tong_hop
+cot_tong_hop: [tinh_cu, loai_nha]   # tham số theo của tong_hop
 tom_tat:                                 # ghi vào ket_qua/tom_tat.json
   nhom: "02"
   thanh_vien: []                         # điền MSSV, ví dụ ["23110001", "23110002"]
