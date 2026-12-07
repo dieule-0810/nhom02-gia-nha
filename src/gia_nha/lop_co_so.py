@@ -24,7 +24,8 @@ class BangRongError(DuLieuLoi):
     """Bang khong co dong nao o cho can it nhat mot dong."""
 
 
-
+class CotToanThieuError(DuLieuLoi):
+    """Mot cot bat buoc co mat nhung toan bo gia tri deu thieu."""
 
 class DinhDangLoi(DuLieuLoi):
     """Tep khong thuoc loai nguon nao ma goi doc duoc."""
