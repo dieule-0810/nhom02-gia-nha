@@ -6,7 +6,13 @@ import unicodedata
 import pandas as pd
 
 from .cau_hinh import CauHinh
-from .lop_co_so import BangRongError, ChuanHoaDanhMuc, CotToanThieuError, ThieuCotError
+from .lop_co_so import (
+    BangRongError,
+    ChuanHoaDanhMuc,
+    CotToanThieuError,
+    KhoaKhongKhopError,
+    ThieuCotError,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -359,6 +365,119 @@ class LamSachTinRao:
                 moi = sau[cot].astype("string").fillna("")
                 tong += int((goc != moi).sum())
         return tong
+
+
+class GhepNguon:
+    """Lam sach bang thu nhap, bang tra tinh roi ghep ca hai vao bang tin rao da lam sach."""
+
+    def __init__(self, cau_hinh: CauHinh, chuan_hoa_dia_danh: ChuanHoaDiaDanh) -> None:
+        """Khoi tao bo ghep nguon.
+
+        Tham so:
+            cau_hinh: cau hinh doc tu cau_hinh.yaml.
+            chuan_hoa_dia_danh: bo chuan hoa ten tinh, dung chung cach tao khoa voi lam_sach.
+        """
+        self.cau_hinh = cau_hinh
+        self.chuan_hoa_dia_danh = chuan_hoa_dia_danh
+
+    @property
+    def cot_thu_nhap(self) -> str:
+        """Ten cot thu nhap gan vao tin rao, vi du thu_nhap_2025_nghin_dong_thang."""
+        return f"thu_nhap_{self.cau_hinh.nam_thu_nhap}_nghin_dong_thang"
+
+    def lam_sach_thu_nhap(self, thu_nhap: pd.DataFrame) -> pd.DataFrame:
+        """Bo cac dong tong hop (ca nuoc, vung) va them khoa tinh cu.
+
+        Tham so:
+            thu_nhap: bang thu nhap do nap_du_lieu doc tu tep JSON-stat.
+
+        Tra ve:
+            Bang moi chi con dong cap tinh, them cot tinh_cu.
+        """
+        ket_qua = thu_nhap[~thu_nhap["ten_tinh"].isin(self.cau_hinh.dong_tong_hop)].copy()
+        ket_qua["tinh_cu"] = self.chuan_hoa_dia_danh.chuan_hoa(ket_qua["ten_tinh"])
+        logger.info("Bỏ dòng tổng hợp ở bảng thu nhập: vào %d, ra %d, loại %d",
+                    len(thu_nhap), len(ket_qua), len(thu_nhap) - len(ket_qua))
+        return ket_qua
+
+    def lam_sach_bang_tra(self, bang_tra: pd.DataFrame, tinh_tho: pd.Series) -> pd.DataFrame:
+        """Them ten hien thi cua tinh moi vao bang tra.
+
+        Ten hien thi lay theo cach viet ten tinh trong tin rao tho, vi du khoa "hanoi" -> "Hà Nội".
+
+        Tham so:
+            bang_tra: bang tra hai cot khoa_tinh_cu, khoa_tinh_moi.
+            tinh_tho: cot province_name cua bang tin rao tho.
+
+        Tra ve:
+            Bang moi them cot tinh_moi.
+
+        Ngoai le:
+            KhoaKhongKhopError: khi mot khoa tinh cu xuat hien hon mot lan.
+        """
+        trung = bang_tra["khoa_tinh_cu"].duplicated(keep=False)
+        if trung.any():
+            raise KhoaKhongKhopError(
+                "Bảng tra trùng khóa tỉnh cũ: "
+                + ", ".join(sorted(bang_tra.loc[trung, "khoa_tinh_cu"].unique()))
+            )
+        ten_goc = pd.Series(tinh_tho.dropna().unique())
+        khoa = self.chuan_hoa_dia_danh.chuan_hoa(ten_goc)
+        ten_hien_thi = dict(zip(khoa, ten_goc))
+        ket_qua = bang_tra.copy()
+        ket_qua["tinh_moi"] = ket_qua["khoa_tinh_moi"].map(ten_hien_thi)
+        return ket_qua
+
+    def ghep(
+        self,
+        sach: pd.DataFrame,
+        thu_nhap_sach: pd.DataFrame,
+        bang_tra_sach: pd.DataFrame,
+    ) -> pd.DataFrame:
+        """Gan tinh moi, thu nhap nam_thu_nhap va don gia vao tung tin rao.
+
+        Tham so:
+            sach: bang tin rao da lam sach, province_name la khoa tinh cu.
+            thu_nhap_sach: bang lam_sach_thu_nhap tra ve.
+            bang_tra_sach: bang lam_sach_bang_tra tra ve.
+
+        Tra ve:
+            Bang moi them cot tinh_moi, cot_thu_nhap va don_gia (trieu dong/m2);
+            cac tin khong ghep duoc bi bo.
+
+        Ngoai le:
+            KhoaKhongKhopError: khi thu nhap trung tinh, hoac ti le tin khong ghep duoc
+                vuot ti_le_khong_khop_toi_da.
+        """
+        thu_nhap_nam = thu_nhap_sach[thu_nhap_sach["nam"] == self.cau_hinh.nam_thu_nhap]
+        if thu_nhap_nam["tinh_cu"].duplicated().any():
+            raise KhoaKhongKhopError(
+                f"Bảng thu nhập năm {self.cau_hinh.nam_thu_nhap} có tỉnh lặp lại"
+            )
+        thu_nhap_theo_tinh = thu_nhap_nam.set_index("tinh_cu")["thu_nhap_nghin_dong"]
+        tinh_moi_theo_tinh = bang_tra_sach.set_index("khoa_tinh_cu")["tinh_moi"]
+
+        ket_qua = sach.copy()
+        ket_qua["tinh_moi"] = ket_qua[COT_TINH].map(tinh_moi_theo_tinh)
+        ket_qua[self.cot_thu_nhap] = ket_qua[COT_TINH].map(thu_nhap_theo_tinh)
+        ket_qua["don_gia"] = ket_qua[COT_GIA] / ket_qua[COT_DIEN_TICH] / 1_000_000
+
+        khong_khop = ket_qua["tinh_moi"].isna() | ket_qua[self.cot_thu_nhap].isna()
+        so_khong_khop = int(khong_khop.sum())
+        if so_khong_khop > 0:
+            cac_tinh = sorted(ket_qua.loc[khong_khop, COT_TINH].unique())
+            ti_le = so_khong_khop / len(ket_qua)
+            if ti_le > self.cau_hinh.ti_le_khong_khop_toi_da:
+                raise KhoaKhongKhopError(
+                    f"{so_khong_khop} tin ({ti_le:.2%}) không ghép được tỉnh mới hoặc thu nhập, "
+                    f"vượt ngưỡng {self.cau_hinh.ti_le_khong_khop_toi_da:.2%}; "
+                    f"các tỉnh: {', '.join(cac_tinh)}"
+                )
+            logger.info("Bỏ tin không ghép được ở các tỉnh: %s", ", ".join(cac_tinh))
+        ket_qua = ket_qua[~khong_khop]
+        logger.info("Ghép tỉnh mới và thu nhập: vào %d, ra %d, loại %d",
+                    len(sach), len(ket_qua), so_khong_khop)
+        return ket_qua
 
 
 def _tao_bo_lam_sach(cau_hinh: CauHinh) -> LamSachTinRao:
