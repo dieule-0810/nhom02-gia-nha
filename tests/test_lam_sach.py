@@ -1,0 +1,147 @@
+"""Kiểm thử chức năng đọc cấu hình, chuẩn hóa danh mục và làm sạch tin rao."""
+import pandas as pd
+import pytest
+
+from gia_nha.cau_hinh import CauHinh, CauHinhLoi
+from gia_nha.lam_sach import (
+    ChuanHoaDiaDanh,
+    ChuanHoaHuong,
+    lam_sach,
+    thong_ke_lam_sach,
+)
+from gia_nha.lop_co_so import BangRongError, CotToanThieuError, ThieuCotError
+
+def test_lam_sach_thuong(df_mau):
+    sach = lam_sach(df_mau)
+    assert len(sach) > 0
+    assert "name" not in sach.columns
+    assert "description" not in sach.columns
+    assert "ma_mo_ta" in sach.columns
+    assert pd.api.types.is_datetime64_any_dtype(sach["published_at"])
+
+def test_lam_sach_khong_sua_df(df_mau):
+    ban_goc = df_mau.copy()
+    lan_1 = lam_sach(df_mau)
+    lan_2 = lam_sach(df_mau)
+    pd.testing.assert_frame_equal(df_mau, ban_goc)
+    pd.testing.assert_frame_equal(lan_1, lan_2)
+
+def test_lam_sach_bang_rong(df_mau):
+    with pytest.raises(BangRongError):
+        lam_sach(df_mau.iloc[0:0])
+
+def test_lam_sach_thieu_cot(df_mau):
+    with pytest.raises(ThieuCotError):
+        lam_sach(df_mau.drop(columns=["price"]))
+
+def test_lam_sach_cot_toan_thieu(df_mau):
+    bang_thieu = df_mau.copy()
+    bang_thieu["price"] = None
+    with pytest.raises(CotToanThieuError, match="price"):
+        lam_sach(bang_thieu)
+
+def test_thong_ke_lam_sach_khoa_va_kieu(df_mau):
+    sach = lam_sach(df_mau)
+    thong_ke = thong_ke_lam_sach(df_mau, sach)
+    assert set(thong_ke.keys()) == {
+        "gia_tri_thieu",
+        "ban_ghi_trung",
+        "kieu_sai",
+        "danh_muc_chuan_hoa",
+    }
+    assert all(isinstance(v, int) for v in thong_ke.values())
+
+def test_thong_ke_lam_sach_khong_doi(df_mau):
+    sach = lam_sach(df_mau)
+    sach_lai = lam_sach(sach)
+    thong_ke = thong_ke_lam_sach(sach, sach_lai)
+    pd.testing.assert_frame_equal(sach_lai, sach)
+    assert set(thong_ke.values()) == {0}
+
+def _bang_tinh_tay():
+    """8 tin căn hộ tự dựng, đáp số đếm tay ghi ở test_thong_ke_lam_sach_tinh_tay."""
+    can_ho = "Căn hộ chung cư"
+    cot = ["property_type_name", "province_name", "district_name", "ward_name",
+           "street_name", "project_name", "price", "area", "bedroom_count",
+           "description", "published_at"]
+    dong = [
+        # 0: tin bình thường
+        [can_ho, "Hà Nội", "Đống Đa", "Láng Hạ", "Láng", None,
+         "2000000000", 60.0, 2, "mo ta a", "2024-01-05T10:00:00Z"],
+        # 1: trùng hoàn toàn dòng 0
+        [can_ho, "Hà Nội", "Đống Đa", "Láng Hạ", "Láng", None,
+         "2000000000", 60.0, 2, "mo ta a", "2024-01-05T10:00:00Z"],
+        # 2: đăng lại dòng 0 (khác ngày, tỉnh viết khác nhưng cùng khóa "hanoi")
+        [can_ho, "Thành phố Hà Nội", "Đống Đa", "Láng Hạ", "Láng", None,
+         "2000000000", 60.0, 2, "mo ta a", "2024-02-05T10:00:00Z"],
+        # 3: giá ghi 0, tức giá thiếu trá hình
+        [can_ho, "Hà Nội", "Cầu Giấy", "Dịch Vọng", "Xuân Thủy", None,
+         "0", 50.0, 1, "mo ta d", "2024-01-06T10:00:00Z"],
+        # 4: giá không phải số, tức sai kiểu
+        [can_ho, "Hà Nội", "Cầu Giấy", "Dịch Vọng", "Xuân Thủy", None,
+         "abc", 55.0, 1, "mo ta e", "2024-01-07T10:00:00Z"],
+        # 5: 9 phòng ngủ vượt mốc 5 của căn hộ
+        [can_ho, "Hồ Chí Minh", "Quận 1", "Bến Nghé", "Lê Lợi", None,
+         "3000000000", 80.0, 9, "mo ta b", "2024-01-08T10:00:00Z"],
+        # 6: tên đường toàn khoảng trắng; tỉnh đã ở dạng khóa nên không bị viết lại
+        [can_ho, "danang", "Hải Châu", "Thạch Thang", "   ", None,
+         "1500000000", 45.0, 1, "mo ta c", "2024-01-09T10:00:00Z"],
+        # 7: đất, bị lọc vì không phải nhà ở
+        ["Đất", "Hà Nội", "Đông Anh", "Uy Nỗ", "Cao Lỗ", None,
+         "900000000", 100.0, None, "mo ta f", "2024-01-10T10:00:00Z"],
+    ]
+    return pd.DataFrame(dong, columns=cot)
+
+
+def test_thong_ke_lam_sach_tinh_tay():
+    truoc = _bang_tinh_tay()
+    sau = lam_sach(truoc)
+    # Giữ lại dòng 0, 5, 6
+    assert list(sau.index) == [0, 5, 6]
+    assert thong_ke_lam_sach(truoc, sau) == {
+        "gia_tri_thieu": 3,       # giá "0" (dòng 3) + tên đường rỗng (6) + vượt mốc (5)
+        "ban_ghi_trung": 2,       # trùng hoàn toàn (1) + đăng lại (2)
+        "kieu_sai": 1,            # giá "abc" (4)
+        "danh_muc_chuan_hoa": 2,  # "Hà Nội" -> "hanoi" (0), "Hồ Chí Minh" -> "hochiminh" (5)
+    }
+
+
+def test_chuan_hoa_dia_danh_va_bi_danh(cfg):
+    bo_tinh = ChuanHoaDiaDanh(cfg.bi_danh_tinh, cfg.tien_to_tinh)
+    cot = pd.Series(["Thành phố Hồ Chí Minh", "Thừa Thiên Huế", "hanoi", None])
+    ket_qua = bo_tinh.chuan_hoa(cot)
+    assert list(ket_qua[:3]) == ["hochiminh", "hue", "hanoi"]
+    assert pd.isna(ket_qua.iloc[3])
+    assert bo_tinh.so_lan_sua == 2
+    assert "2 lan sua" in repr(bo_tinh)
+
+def test_chuan_hoa_huong(cfg):
+    bo_huong = ChuanHoaHuong(cfg.huong_ghep)
+    cot = pd.Series(["Đông - Nam", "Tây Bắc - Đông Nam", "Bắc", None])
+    ket_qua = bo_huong.chuan_hoa(cot)
+    assert list(ket_qua[:3]) == ["Đông Nam", "Tây Bắc, Đông Nam", "Bắc"]
+    assert pd.isna(ket_qua.iloc[3])
+    assert bo_huong.so_lan_sua == 2
+
+def test_cau_hinh_thieu_khoa():
+    with pytest.raises(CauHinhLoi):
+        CauHinh._kiem_tra_khoa({"gia_toi_thieu": 100})
+
+def test_cau_hinh_khoang_nguoc():
+    with pytest.raises(CauHinhLoi):
+        CauHinh._kiem_tra_logic({
+            "nguon": {"tin_rao": "a", "thu_nhap": "b", "bang_tra": "c"},
+            "dau_ra": {"interim": "x"},
+            "cot_tin_rao": ["price", "area", "province_name", "published_at"],
+            "loai_nha_o": ["Nhà"],
+            "gia_tri_thieu_gia": [0],
+            "cot_bat_buoc": ["price"],
+            "cot_trung": ["price"],
+            "dong_tong_hop": ["CẢ NƯỚC"],
+            "tien_to_tinh": ["tp"],
+            "huong_ghep": ["Đông Nam"],
+            "gia_toi_thieu": {"Nhà": 500},
+            "gia_toi_da": {"Nhà": 100},
+            "dien_tich_toi_thieu": {"Nhà": 10},
+            "dien_tich_toi_da": {"Nhà": 1000},
+        })
