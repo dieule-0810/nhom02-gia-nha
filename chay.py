@@ -18,23 +18,23 @@ import sys
 import time
 from pathlib import Path
 
-import numpy as np
-import pandas as pd
-import yaml
-
 GOC = Path(__file__).resolve().parent
 # Goi gia_nha nam trong src/ va khong cai bang pip, nen them src/ vao duong tim mo-dun
 sys.path.insert(0, str(GOC / "src"))
 
-from gia_nha.cau_hinh import CauHinh, CauHinhLoi  # noqa: E402
-from gia_nha.lam_sach import (  # noqa: E402
-    ChuanHoaDiaDanh,
-    GhepNguon,
-    lam_sach,
-    thong_ke_lam_sach,
-)
-from gia_nha.lop_co_so import DuLieuLoi  # noqa: E402
-from gia_nha.nap import nap_du_lieu  # noqa: E402
+# Chay bang Python ngoai .venv thi thieu thu vien: bao mot dong, khong in truy vet
+try:
+    import numpy as np
+    import pandas as pd
+    import yaml
+
+    from gia_nha.cau_hinh import CauHinh, CauHinhLoi
+    from gia_nha.lam_sach import ChuanHoaDiaDanh, ChuanHoaHuong, GhepNguon, LamSachTinRao
+    from gia_nha.lop_co_so import DuLieuLoi
+    from gia_nha.nap import nap_du_lieu
+except ModuleNotFoundError as loi_nhap:
+    sys.exit(f"[loi] Thiếu thư viện {loi_nhap.name}: hãy kích hoạt .venv "
+             "rồi chạy pip install -r requirements.txt")
 
 logger = logging.getLogger("chay")
 
@@ -124,20 +124,25 @@ class QuyTrinh:
             ThieuDauVaoLoi: khi chua chay giai doan nap.
         """
         tin_rao = self._lay_bang_nap("tin_rao")
-        sach = lam_sach(tin_rao)
-        thong_ke = thong_ke_lam_sach(tin_rao, sach)
+        chuan_hoa_dia_danh = ChuanHoaDiaDanh(self.cau_hinh.bi_danh_tinh,
+                                             self.cau_hinh.tien_to_tinh)
+        bo_lam_sach = LamSachTinRao(self.cau_hinh, chuan_hoa_dia_danh,
+                                    ChuanHoaHuong(self.cau_hinh.huong_ghep))
+        # Lam sach va thong ke trong mot lan chay, khong chay lai cac buoc nhu thong_ke_lam_sach
+        sach, thong_ke = bo_lam_sach.lam_sach_va_thong_ke(tin_rao)
+        so_dong_tho = len(tin_rao)
         logger.info("Làm sạch tin rao: vào %d, ra %d, loại %d",
-                    len(tin_rao), len(sach), len(tin_rao) - len(sach))
+                    so_dong_tho, len(sach), so_dong_tho - len(sach))
         logger.info("Thống kê làm sạch: %s", thong_ke)
 
-        bo_ghep = GhepNguon(
-            self.cau_hinh,
-            ChuanHoaDiaDanh(self.cau_hinh.bi_danh_tinh, self.cau_hinh.tien_to_tinh),
-        )
+        bo_ghep = GhepNguon(self.cau_hinh, chuan_hoa_dia_danh)
         thu_nhap_sach = bo_ghep.lam_sach_thu_nhap(self._lay_bang_nap("thu_nhap"))
         bang_tra_sach = bo_ghep.lam_sach_bang_tra(
             self._lay_bang_nap("bang_tra"), tin_rao["province_name"]
         )
+        # Bang tho khong con dung toi; bo khoi bo nho truoc khi ghep va ghi tep
+        del tin_rao
+        self._bang_nap.pop("tin_rao")
         da_ghep = bo_ghep.ghep(sach, thu_nhap_sach, bang_tra_sach)
 
         self.thu_muc_processed.mkdir(parents=True, exist_ok=True)
@@ -145,7 +150,7 @@ class QuyTrinh:
         thu_nhap_sach.to_parquet(self.thu_muc_processed / "thu_nhap_sach.parquet", index=False)
         bang_tra_sach.to_parquet(self.thu_muc_processed / "bang_tra_sach.parquet", index=False)
         self._sach = da_ghep.reset_index(drop=True)
-        self._tom_tat["so_dong_tho"] = len(tin_rao)
+        self._tom_tat["so_dong_tho"] = so_dong_tho
         self._tom_tat["so_dong_sach"] = len(da_ghep)
         self._tom_tat["thong_ke_lam_sach"] = thong_ke
 
