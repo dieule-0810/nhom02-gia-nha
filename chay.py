@@ -137,9 +137,9 @@ class QuyTrinh:
 
         bo_ghep = GhepNguon(self.cau_hinh, chuan_hoa_dia_danh)
         thu_nhap_sach = bo_ghep.lam_sach_thu_nhap(self._lay_bang_nap("thu_nhap"))
-        bang_tra_sach = bo_ghep.lam_sach_bang_tra(
-            self._lay_bang_nap("bang_tra"), tin_rao["province_name"]
-        )
+        tinh_tho = bo_lam_sach.doi_ten_cot(tin_rao)[self.cau_hinh.ten_cot["tinh"]]
+        bang_tra_sach = bo_ghep.lam_sach_bang_tra(self._lay_bang_nap("bang_tra"), tinh_tho)
+        del tinh_tho
         # Bang tho khong con dung toi; bo khoi bo nho truoc khi ghep va ghi tep
         del tin_rao
         self._bang_nap.pop("tin_rao")
