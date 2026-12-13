@@ -74,8 +74,10 @@ thuoc_tinh_toi_da:
 # Dòng giữ lại.
 gia_tri_thieu_gia: [0]
 cot_bat_buoc: [gia, dien_tich, tinh_cu, ngay_dang, loai_nha]
+# Tin đăng lại: cùng cot_trung và cùng mô tả hoặc cùng tiêu đề; giữ tin sớm nhất, đếm so_lan_dang.
+# ma_tin: mã duy nhất mỗi tin; ma_can: gom tin cùng cot_trung trừ gia và cùng mô tả hoặc tiêu đề
 cot_trung: [tinh_cu, quan_huyen, phuong_xa, duong, du_an,
-            loai_nha, gia, dien_tich, so_phong_ngu, ma_mo_ta]   # ma_mo_ta: mã của mo_ta
+            loai_nha, gia, dien_tich, so_phong_ngu]
 
 # Ghép ba nguồn
 dong_tong_hop: ["CẢ NƯỚC", "Đồng bằng sông Hồng", "Trung du và miền núi phía Bắc",

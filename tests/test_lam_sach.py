@@ -23,7 +23,9 @@ def test_lam_sach_thuong(df_mau):
     assert len(sach) > 0
     assert "tieu_de" not in sach.columns
     assert "mo_ta" not in sach.columns
-    assert "ma_mo_ta" in sach.columns
+    assert "ma_mo_ta" not in sach.columns
+    assert {"ma_tin", "ma_can", "so_lan_dang"} <= set(sach.columns)
+    assert sach["ma_tin"].is_unique
     assert pd.api.types.is_datetime64_any_dtype(sach["ngay_dang"])
 
 
@@ -119,6 +121,80 @@ def test_thong_ke_lam_sach_tinh_tay():
         "kieu_sai": 1,            # giá "abc" (4)
         "danh_muc_chuan_hoa": 2,  # "Hà Nội" -> "hanoi" (0), "Hồ Chí Minh" -> "hochiminh" (5)
     }
+
+
+def _tin_can_ho(gia, tieu_de, mo_ta, ngay):
+    """Một tin căn hộ ở Láng Hạ, 60 m2, 2 phòng ngủ; chỉ khác giá, tiêu đề, mô tả, ngày đăng."""
+    return ["Căn hộ chung cư", "Hà Nội", "Đống Đa", "Láng Hạ", "Láng", None,
+            gia, 60.0, 2, tieu_de, mo_ta, ngay]
+
+
+def _bang_dang_lai(cac_tin):
+    cot = ["property_type_name", "province_name", "district_name", "ward_name",
+           "street_name", "project_name", "price", "area", "bedroom_count",
+           "name", "description", "published_at"]
+    return pd.DataFrame([_tin_can_ho(*tin) for tin in cac_tin], columns=cot)
+
+
+def test_tin_dang_lai_cung_tieu_de_khac_mo_ta():
+    # Dòng 0 đăng sau nhưng nằm trước trong bảng; dòng 1 đăng sớm hơn nên được giữ
+    sau = lam_sach(_bang_dang_lai([
+        ("2000000000", "Bán căn hộ Láng Hạ", "mo ta moi", "2024-02-05T10:00:00Z"),
+        ("2000000000", "Bán căn hộ Láng Hạ", "mo ta cu", "2024-01-05T10:00:00Z"),
+    ]))
+    assert list(sau.index) == [1]
+    assert sau["so_lan_dang"].tolist() == [2]
+
+
+def test_tin_dang_lai_chi_hai_luot():
+    # Giới hạn đã biết (notebook 1.1, mục 4.3): bỏ theo mô tả trước, rồi theo tiêu đề.
+    # Dòng 1 trùng mô tả với dòng 0 nên bị bỏ ở lượt đầu; tiêu đề B của nó không còn
+    # để nối với dòng 2, nên dòng 2 vẫn là tin riêng.
+    sau = lam_sach(_bang_dang_lai([
+        ("2000000000", "Tieu de A", "mo ta x", "2024-01-05T10:00:00Z"),
+        ("2000000000", "Tieu de B", "mo ta x", "2024-01-06T10:00:00Z"),
+        ("2000000000", "Tieu de B", "mo ta y", "2024-01-07T10:00:00Z"),
+    ]))
+    assert list(sau.index) == [0, 2]
+    assert sau["so_lan_dang"].tolist() == [2, 1]
+
+
+def test_cung_can_khac_gia_la_hai_tin_mot_can():
+    sau = lam_sach(_bang_dang_lai([
+        ("2000000000", "Bán căn hộ Láng Hạ", "mo ta a", "2024-01-05T10:00:00Z"),
+        ("1900000000", "Bán căn hộ Láng Hạ", "mo ta b", "2024-02-05T10:00:00Z"),
+    ]))
+    assert sau["ma_tin"].tolist() == [0, 1]
+    assert sau["ma_can"].nunique() == 1
+    assert sau["so_lan_dang"].tolist() == [1, 1]
+
+
+def test_ma_can_noi_qua_tin_trung_gian():
+    # Ba mức giá nên là ba tin; A-B cùng mô tả, B-C cùng tiêu đề, nên cả ba chung một căn
+    sau = lam_sach(_bang_dang_lai([
+        ("2000000000", "Tieu de A", "mo ta x", "2024-01-05T10:00:00Z"),
+        ("1900000000", "Tieu de B", "mo ta x", "2024-01-06T10:00:00Z"),
+        ("1800000000", "Tieu de B", "mo ta y", "2024-01-07T10:00:00Z"),
+        ("1700000000", "Tieu de D", "mo ta z", "2024-01-08T10:00:00Z"),   # căn khác
+    ]))
+    assert sau["ma_can"].tolist() == [0, 0, 0, 1]
+
+
+def test_ma_can_khong_phu_thuoc_thu_tu_dong():
+    cac_tin = [
+        ("2000000000", "Tieu de A", "mo ta x", "2024-01-05T10:00:00Z"),
+        ("1900000000", "Tieu de B", "mo ta x", "2024-01-06T10:00:00Z"),
+        ("1800000000", "Tieu de B", "mo ta y", "2024-01-07T10:00:00Z"),
+        ("1700000000", "Tieu de A", "mo ta z", "2024-01-08T10:00:00Z"),
+        ("1600000000", "Tieu de E", "mo ta w", "2024-01-09T10:00:00Z"),
+    ]
+    xuoi = lam_sach(_bang_dang_lai(cac_tin)).sort_values("gia")
+    nguoc = lam_sach(_bang_dang_lai(cac_tin[::-1])).sort_values("gia")
+    # Cùng phân nhóm: hai tin chung căn ở cách này thì cũng chung căn ở cách kia
+    cap = pd.DataFrame({"xuoi": xuoi["ma_can"].to_numpy(), "nguoc": nguoc["ma_can"].to_numpy()})
+    assert (cap.groupby("xuoi")["nguoc"].nunique() == 1).all()
+    assert (cap.groupby("nguoc")["xuoi"].nunique() == 1).all()
+    assert cap["xuoi"].nunique() == 2
 
 
 def test_lam_sach_va_thong_ke_khop_hai_ham_rieng(cfg):

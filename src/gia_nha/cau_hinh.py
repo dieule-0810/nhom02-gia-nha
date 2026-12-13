@@ -117,8 +117,9 @@ class CauHinh:
         tap_cot = {doi_ten.get(cot, cot) for cot in du_lieu["cot_tin_rao"]}
         if not set(du_lieu["ten_cot"].values()).issubset(tap_cot):
             raise CauHinhLoi("ten_cot chứa cột không có trong bảng sau khi đổi tên")
-        if not set(du_lieu["cot_bat_buoc"]).issubset(tap_cot):
-            raise CauHinhLoi("cot_bat_buoc chứa cột không có trong bảng sau khi đổi tên")
+        for ten in ("cot_bat_buoc", "cot_trung"):
+            if not set(du_lieu[ten]).issubset(tap_cot):
+                raise CauHinhLoi(f"{ten} chứa cột không có trong bảng sau khi đổi tên")
 
         cac_loai = set(du_lieu["loai_nha_o"])
         for ten in ("gia", "dien_tich"):

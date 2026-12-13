@@ -257,8 +257,9 @@ class LamSachTinRao:
             ("Bỏ thiếu cột bắt buộc", self._bo_thieu_bat_buoc),
             ("Lọc ngưỡng giá và diện tích", self._loc_nguong_theo_loai),
             (BUOC_TIN_DANG_LAI, self._bo_tin_dang_lai),
+            ("Tạo mã tin và mã căn", self._tao_ma_tin_ma_can),
             ("Vượt mốc thành thiếu", self._xu_ly_vuot_moc),
-            ("Bỏ cột tiêu đề", self._bo_cot_tieu_de),
+            ("Bỏ cột tiêu đề và mã mô tả", self._bo_cot_tieu_de),
         ]
         # Ban sao nong: khong chep du lieu; pandas 3 (copy-on-write) bao dam gan cot
         # tren bang khong lam doi df
@@ -351,10 +352,59 @@ class LamSachTinRao:
         dung_dt = (dien_tich >= dt_min) & (dien_tich <= dt_max)
         return bang[dung_gia & dung_dt]
 
+    def _khoa_nhan_dien(self, bang: pd.DataFrame) -> list[str]:
+        """Cac cot dung de noi cac lan dang cua cung mot tin: ma_mo_ta va tieu de (neu con)."""
+        return [c for c in ("ma_mo_ta", self.cot["tieu_de"]) if c in bang.columns]
+
     def _bo_tin_dang_lai(self, bang: pd.DataFrame) -> pd.DataFrame:
-        """Bo tin trung theo khoa cot_trung (tin dang lai), giu tin dau."""
+        """Bo tin dang lai: cung cot_trung va cung mo ta hoac cung tieu de; giu tin dang som nhat.
+
+        Lam hai luot: bo theo (cot_trung + ma_mo_ta), roi bo theo (cot_trung + tieu de) tren
+        phan con lai, chi xet tin co tieu de. so_lan_dang dem so lan dang cua tin duoc giu.
+        Bang da lam sach (khong con tieu de va ma_mo_ta) thi giu nguyen.
+        """
+        if not self._khoa_nhan_dien(bang):
+            return bang
         cot_trung = [c for c in self.cau_hinh.cot_trung if c in bang.columns]
-        return bang.drop_duplicates(subset=cot_trung, keep="first")
+        bang = bang.sort_values(self.cot["ngay"], kind="stable")
+        bang["so_lan_dang"] = 1
+        for cot in self._khoa_nhan_dien(bang):
+            khoa = cot_trung + [cot]
+            xet = bang[cot].notna()
+            nhom = bang[xet].groupby(khoa, dropna=False)["so_lan_dang"]
+            bang.loc[xet, "so_lan_dang"] = nhom.transform("sum")
+            bang = bang[~(xet & bang.duplicated(subset=khoa, keep="first"))]
+        return bang
+
+    def _tao_ma_tin_ma_can(self, bang: pd.DataFrame) -> pd.DataFrame:
+        """Them ma_tin (so thu tu, duy nhat moi dong) va ma_can (uoc luong can nha).
+
+        ma_can gom cac tin cung cot_trung tru gia va noi duoc voi nhau qua cung mo ta hoac cung
+        tieu de (ke ca qua tin trung gian), nen mot can rao o nhieu muc gia co nhieu ma_tin nhung
+        chung ma_can. Moi luot, moi nhom cung mo ta (roi cung tieu de) nhan ma nho nhat cua nhom;
+        lap den khi ma khong doi, nen ket qua khong phu thuoc thu tu dong.
+        Bang da lam sach (khong con tieu de va ma_mo_ta) thi giu nguyen.
+        """
+        cac_cot_noi = self._khoa_nhan_dien(bang)
+        if not cac_cot_noi:
+            return bang
+        khoa_can = [c for c in self.cau_hinh.cot_trung if c in bang.columns and c != self.cot["gia"]]
+        # Danh so nhom mot lan (chi tin co gia tri o cot noi), de moi luot lap chi gom theo so nhom
+        cac_nhom = []
+        for cot in cac_cot_noi:
+            xet = bang[cot].notna()
+            cac_nhom.append((xet, bang[xet].groupby(khoa_can + [cot], dropna=False).ngroup()))
+        ma_can = pd.Series(range(len(bang)), index=bang.index)
+        while True:
+            moi = ma_can.copy()
+            for xet, nhom in cac_nhom:
+                moi[xet] = moi[xet].groupby(nhom).transform("min")
+            if moi.equals(ma_can):
+                break
+            ma_can = moi
+        bang["ma_tin"] = range(len(bang))
+        bang["ma_can"] = ma_can.rank(method="dense").astype("int64") - 1
+        return bang[["ma_tin", "ma_can"] + [c for c in bang.columns if c not in ("ma_tin", "ma_can")]]
 
     def _xu_ly_vuot_moc(self, bang: pd.DataFrame) -> pd.DataFrame:
         """Gia tri vuot moc thuoc_tinh_toi_da cua tung loai nha thanh thieu, khong bo dong."""
@@ -367,10 +417,8 @@ class LamSachTinRao:
         return bang
 
     def _bo_cot_tieu_de(self, bang: pd.DataFrame) -> pd.DataFrame:
-        """Bo cot tieu de, khong dung cho phan tich."""
-        if self.cot["tieu_de"] in bang.columns:
-            bang = bang.drop(columns=[self.cot["tieu_de"]])
-        return bang
+        """Bo cot tieu de va ma_mo_ta: chi dung de nhan ra tin dang lai, khong dung cho phan tich."""
+        return bang.drop(columns=self._khoa_nhan_dien(bang))
 
     # ----- Cac ham dem cho thong_ke -----
 
