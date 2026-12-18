@@ -305,8 +305,11 @@ class LamSachTinRao:
 
     @staticmethod
     def _sang_ngay(cot: pd.Series) -> pd.Series:
-        """Doi sang ngay gio UTC; o khong doi duoc thanh NaT."""
-        return pd.to_datetime(cot, format="ISO8601", utc=True, errors="coerce")
+        """Doi sang ngay gio Viet Nam; o khong doi duoc thanh NaT."""
+        ngay = pd.to_datetime(cot, format="ISO8601", errors="coerce")
+        if ngay.dt.tz is not None:  # cot da doi kieu tu truoc
+            return ngay.dt.tz_convert("Asia/Ho_Chi_Minh")
+        return ngay.dt.tz_localize("Asia/Ho_Chi_Minh")
 
     def _ep_kieu(self, bang: pd.DataFrame) -> pd.DataFrame:
         """Ep kieu gia, ngay, cac cot so; gia nam trong gia_tri_thieu_gia thanh thieu."""
