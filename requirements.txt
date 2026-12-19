@@ -11,8 +11,12 @@ PyYAML==6.0.3
 # Cho tests/
 pytest==9.2.0
 
-# Cho notebooks/
+# Cho src/gia_nha/bieu_do.py và notebooks/
 matplotlib==3.10.8
 
 # Cho src/gia_nha/phan_tich.py
 scipy==1.17.1
+
+# Chỉ notebooks/ dùng
+scikit-learn==1.8.0
+seaborn==0.13.2

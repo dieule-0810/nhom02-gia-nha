@@ -1,4 +1,7 @@
-data/
+/data/*
+!/data/raw/
+/data/raw/*
+!/data/raw/CACH_LAY_DU_LIEU.md
 .venv/
 __pycache__/
 ket_qua/

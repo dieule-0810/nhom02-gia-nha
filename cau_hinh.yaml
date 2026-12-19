@@ -119,5 +119,5 @@ phan_tich:
 cot_tong_hop: [tinh_moi, loai_nha]   # tham số theo của tong_hop
 tom_tat:                                 # ghi vào ket_qua/tom_tat.json
   nhom: "02"
-  thanh_vien: []                         # điền MSSV, ví dụ ["23110001", "23110002"]
+  thanh_vien: ["24280080", "24280081", "24280043", "24280111"]                         # điền MSSV
   cau_hoi: "Sau sáp nhập còn 34 tỉnh, thành, giá rao bán nhà ở trung vị chênh nhau bao nhiêu lần giữa tỉnh cao nhất và thấp nhất, một lao động ở mỗi tỉnh cần bao nhiêu năm thu nhập để mua một căn nhà ở mức giá trung vị, và những yếu tố nào giải thích mức chênh lệch đó?"

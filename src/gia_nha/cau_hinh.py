@@ -51,12 +51,23 @@ class CauHinh:
 
     @property
     def cot_thu_nhap(self) -> str:
-        """Tên cột thu nhập gắn vào tin rao, ví dụ thu_nhap_2025_nghin_dong_thang."""
+        """Tên cột thu nhập gắn vào tin rao, ví dụ thu_nhap_2025_nghin_dong_thang.
+
+        Trả về:
+            Tên cột thu nhập.
+        """
         return f"thu_nhap_{self.nam_thu_nhap}_nghin_dong_thang"
 
     @classmethod
     def tu_tep(cls, duong_dan: str | Path | None = None) -> "CauHinh":
-        """Đọc tệp YAML, kiểm tra tính hợp lệ và khởi tạo đối tượng CauHinh."""
+        """Đọc tệp YAML, kiểm tra tính hợp lệ và khởi tạo đối tượng CauHinh.
+
+        Tham số:
+            duong_dan: tệp YAML; bỏ trống thì dùng cau_hinh.yaml ở thư mục gốc.
+
+        Trả về:
+            Đối tượng CauHinh đã kiểm tra.
+        """
         tep = cls._tim_tep(duong_dan)
         du_lieu = cls._doc_yaml(tep)
         cls._kiem_tra_khoa(du_lieu)
