@@ -1,4 +1,4 @@
-# Giá trị chốt ở notebooks/1.1-khao-sat-truoc-lam-sach.ipynb (số mục ghi trong ngoặc)
+# Giá trị chốt ở notebooks 1.1 (làm sạch), 2.0 và 2.1 (khối phan_tich); số mục ghi trong ngoặc
 
 # Đường dẫn
 thu_muc_du_lieu: data                    # nap_du_lieu(thu_muc_du_lieu / nguon[k])
@@ -94,9 +94,30 @@ so_tin_toi_thieu: 300
 dpi: 150
 seed: 20262
 
+# Phân tích: chốt ở notebooks 2.0, 2.1 (Phần 7), dùng trong phan_tich.py và bieu_do.py.
+# Ngưỡng số tin của một tỉnh là so_tin_toi_thieu ở trên; tham số chỉ để khám phá khai báo ngay trong notebook
+phan_tich:
+  so_tin_toi_thieu_loai: 30        # ô tỉnh x loại nhà; ô quận x loại x tháng của chỉ số giá
+  so_tin_toi_thieu_thang: 100      # ô tỉnh x tháng khi xét độ ổn định theo tháng
+  nguong_lech: 0.30                # số năm tỉnh mới lệch quá 30% so với tỉnh cũ tính riêng
+  tinh_lon: ["Hà Nội", "Hồ Chí Minh"]  # tỉnh đầu là mốc so sánh khi phân rã chênh lệch
+  can_chuan:                       # căn nhà chuẩn
+    dt_o_nguoi: 29.3               # m2 sàn/người năm 2025, KSMS 2025 (Cục Thống kê)
+    nguoi_mot_ho: 3.5              # người/hộ năm 2025, KSMS 2025
+    so_tang: 2                     # nhà phố chuẩn: 102,5 m2 sàn = 2 tầng trên 51,2 m2 đất
+    so_phong_ngu: 3
+    so_tin_toi_thieu: 100          # tỉnh mới đủ tin nhà phố (hoặc căn hộ)
+    so_tin_quan: 100               # quận/huyện khi so chênh lệch trong tỉnh
+    ty_le_kiem_tra: 0.2
+    so_tin_hoc_toi_thieu: 30       # chặn của mã: mỗi loại cần >= 30 tin train để học mô hình (không có trong notebook)
+    min_tin_muc: 30                # dự án có dưới 30 tin gộp vào "(khác)"
+    trong_so_toi_da: 5             # trọng số tối đa của tin căn hộ có dự án (WLS)
+    gioi_han: {so_tang: 10, mat_tien: 30, so_phong_ngu: 10}  # chặn trên khi đưa vào mô hình
+    nghi_loi: {k: 7, nhom_min: 10, nhom_k: 5, phan_vi_tren: 0.999, quan_min: 30}  # tin nghi nhập sai
+
 # Chỉ chay.py đọc hai khóa dưới (CauHinh bỏ qua)
-cot_tong_hop: [tinh_cu, loai_nha]   # tham số theo của tong_hop
+cot_tong_hop: [tinh_moi, loai_nha]   # tham số theo của tong_hop
 tom_tat:                                 # ghi vào ket_qua/tom_tat.json
   nhom: "02"
   thanh_vien: []                         # điền MSSV, ví dụ ["23110001", "23110002"]
-  cau_hoi: "(điền câu hỏi phân tích)"
+  cau_hoi: "Sau sáp nhập còn 34 tỉnh, thành, giá rao bán nhà ở trung vị chênh nhau bao nhiêu lần giữa tỉnh cao nhất và thấp nhất, một lao động ở mỗi tỉnh cần bao nhiêu năm thu nhập để mua một căn nhà ở mức giá trung vị, và những yếu tố nào giải thích mức chênh lệch đó?"

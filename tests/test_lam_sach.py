@@ -278,6 +278,7 @@ def _cau_hinh_nho(cfg):
         "gia_toi_da": {"Nhà": 500},
         "dien_tich_toi_thieu": {"Nhà": 10},
         "dien_tich_toi_da": {"Nhà": 1000},
+        "phan_tich": dict(cfg.phan_tich),
     }
 
 def test_cau_hinh_nho_hop_le(cfg):

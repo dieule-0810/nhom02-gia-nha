@@ -13,6 +13,11 @@ VAI_TRO_COT = (
     "huong_nha", "huong_ban_cong",
 )
 
+# Các khóa con bắt buộc của khối phan_tich (chốt ở notebooks 2.0, 2.1)
+KHOA_PHAN_TICH = (
+    "so_tin_toi_thieu_loai", "so_tin_toi_thieu_thang", "nguong_lech", "tinh_lon", "can_chuan",
+)
+
 @dataclass(frozen=True)
 class CauHinh:
     """Lưu trữ và kiểm tra toàn bộ tham số cấu hình từ tệp cau_hinh.yaml."""
@@ -42,6 +47,12 @@ class CauHinh:
     so_tin_toi_thieu: int
     dpi: int
     seed: int
+    phan_tich: dict[str, object]
+
+    @property
+    def cot_thu_nhap(self) -> str:
+        """Tên cột thu nhập gắn vào tin rao, ví dụ thu_nhap_2025_nghin_dong_thang."""
+        return f"thu_nhap_{self.nam_thu_nhap}_nghin_dong_thang"
 
     @classmethod
     def tu_tep(cls, duong_dan: str | Path | None = None) -> "CauHinh":
@@ -90,6 +101,15 @@ class CauHinh:
         thieu_nguon = {"tin_rao", "thu_nhap", "bang_tra"} - set(du_lieu["nguon"])
         if thieu_nguon:
             raise CauHinhLoi("Khóa nguon thiếu mục: " + ", ".join(sorted(thieu_nguon)))
+
+        phan_tich = du_lieu["phan_tich"]
+        if not isinstance(phan_tich, dict):
+            raise CauHinhLoi("Khóa phan_tich phải là từ điển")
+        thieu_pt = [k for k in KHOA_PHAN_TICH if k not in phan_tich]
+        if thieu_pt:
+            raise CauHinhLoi("Khóa phan_tich thiếu mục: " + ", ".join(thieu_pt))
+        if not isinstance(phan_tich["can_chuan"], dict):
+            raise CauHinhLoi("Khóa phan_tich.can_chuan phải là từ điển")
 
         if not isinstance(du_lieu["dau_ra"], dict):
             raise CauHinhLoi("Khóa dau_ra phải là từ điển")
@@ -170,4 +190,5 @@ class CauHinh:
             so_tin_toi_thieu=int(du_lieu["so_tin_toi_thieu"]),
             dpi=int(du_lieu["dpi"]),
             seed=int(du_lieu["seed"]),
+            phan_tich=dict(du_lieu["phan_tich"]),
         )

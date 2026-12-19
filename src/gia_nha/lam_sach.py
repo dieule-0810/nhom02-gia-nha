@@ -490,7 +490,7 @@ class GhepNguon:
     @property
     def cot_thu_nhap(self) -> str:
         """Ten cot thu nhap gan vao tin rao, vi du thu_nhap_2025_nghin_dong_thang."""
-        return f"thu_nhap_{self.cau_hinh.nam_thu_nhap}_nghin_dong_thang"
+        return self.cau_hinh.cot_thu_nhap
 
     def lam_sach_thu_nhap(self, thu_nhap: pd.DataFrame) -> pd.DataFrame:
         """Bo cac dong tong hop (ca nuoc, vung) va them khoa tinh cu.
