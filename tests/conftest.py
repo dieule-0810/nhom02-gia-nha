@@ -38,3 +38,16 @@ def df_mau(cfg):
     from gia_nha import nap_du_lieu
 
     return nap_du_lieu(cfg.thu_muc_du_lieu_mau / cfg.nguon["tin_rao"])
+
+
+@pytest.fixture
+def cfg_nho(cfg, monkeypatch):
+    """Cấu hình hạ các ngưỡng số tin cho vừa bảng mẫu 60 dòng."""
+    phan_tich = {
+        **cfg.phan_tich,
+        "so_tin_toi_thieu_loai": 2,
+        "so_tin_toi_thieu_thang": 2,
+    }
+    nho = dataclasses.replace(cfg, so_tin_toi_thieu=1, phan_tich=phan_tich)
+    monkeypatch.setattr(CauHinh, "tu_tep", classmethod(lambda cls, *a, **k: nho))
+    return nho
