@@ -117,7 +117,11 @@ class LamSachTinRao:
 
     @property
     def cot(self) -> dict[str, str]:
-        """Ten cot theo vai tro, vi du cot["gia"] la "gia"; lay tu cau_hinh.ten_cot."""
+        """Ten cot theo vai tro, vi du cot["gia"] la "gia"; lay tu cau_hinh.ten_cot.
+
+        Tra ve:
+            Tu dien vai tro -> ten cot.
+        """
         return self.cau_hinh.ten_cot
 
     # ----- Cac phuong thuc cong khai -----
@@ -391,7 +395,8 @@ class LamSachTinRao:
         cac_cot_noi = self._khoa_nhan_dien(bang)
         if not cac_cot_noi:
             return bang
-        khoa_can = [c for c in self.cau_hinh.cot_trung if c in bang.columns and c != self.cot["gia"]]
+        khoa_can = [c for c in self.cau_hinh.cot_trung
+                    if c in bang.columns and c != self.cot["gia"]]
         # Danh so nhom mot lan (chi tin co gia tri o cot noi), de moi luot lap chi gom theo so nhom
         cac_nhom = []
         for cot in cac_cot_noi:
@@ -407,7 +412,8 @@ class LamSachTinRao:
             ma_can = moi
         bang["ma_tin"] = range(len(bang))
         bang["ma_can"] = ma_can.rank(method="dense").astype("int64") - 1
-        return bang[["ma_tin", "ma_can"] + [c for c in bang.columns if c not in ("ma_tin", "ma_can")]]
+        cot_ma = ["ma_tin", "ma_can"]
+        return bang[cot_ma + [c for c in bang.columns if c not in cot_ma]]
 
     def _xu_ly_vuot_moc(self, bang: pd.DataFrame) -> pd.DataFrame:
         """Gia tri vuot moc thuoc_tinh_toi_da cua tung loai nha thanh thieu, khong bo dong."""
@@ -420,7 +426,7 @@ class LamSachTinRao:
         return bang
 
     def _bo_cot_tieu_de(self, bang: pd.DataFrame) -> pd.DataFrame:
-        """Bo cot tieu de va ma_mo_ta: chi dung de nhan ra tin dang lai, khong dung cho phan tich."""
+        """Bo cot tieu de va ma_mo_ta: chi dung de nhan ra tin dang lai."""
         return bang.drop(columns=self._khoa_nhan_dien(bang))
 
     # ----- Cac ham dem cho thong_ke -----
@@ -428,7 +434,8 @@ class LamSachTinRao:
     def _dem_gia_thieu(self, truoc: pd.DataFrame) -> int:
         """Dem o gia ghi gia tri thieu tra hinh (vi du 0)."""
         gia = self._sang_so(truoc[self.cot["gia"]])
-        return int((truoc[self.cot["gia"]].notna() & gia.isin(self.cau_hinh.gia_tri_thieu_gia)).sum())
+        la_thieu = gia.isin(self.cau_hinh.gia_tri_thieu_gia)
+        return int((truoc[self.cot["gia"]].notna() & la_thieu).sum())
 
     def _dem_chuoi_rong(self, truoc: pd.DataFrame) -> int:
         """Dem o chu rong hoac chi chua khoang trang."""
@@ -443,7 +450,8 @@ class LamSachTinRao:
     def _dem_vuot_moc(self, truoc: pd.DataFrame, sau: pd.DataFrame) -> int:
         """Dem o bi doi thanh thieu vi vuot moc, tren cac dong con lai trong sau."""
         tong = 0
-        goc = truoc.loc[sau.index]
+        cac_cot = {cot for cac_moc in self.cau_hinh.thuoc_tinh_toi_da.values() for cot in cac_moc}
+        goc = truoc[[c for c in truoc.columns if c in cac_cot]].loc[sau.index]
         for loai, cac_moc in self.cau_hinh.thuoc_tinh_toi_da.items():
             la_loai = sau[self.cot["loai_nha"]] == loai
             for cot, moc in cac_moc.items():
@@ -489,7 +497,11 @@ class GhepNguon:
 
     @property
     def cot_thu_nhap(self) -> str:
-        """Ten cot thu nhap gan vao tin rao, vi du thu_nhap_2025_nghin_dong_thang."""
+        """Ten cot thu nhap gan vao tin rao, vi du thu_nhap_2025_nghin_dong_thang.
+
+        Tra ve:
+            Ten cot thu nhap.
+        """
         return self.cau_hinh.cot_thu_nhap
 
     def lam_sach_thu_nhap(self, thu_nhap: pd.DataFrame) -> pd.DataFrame:

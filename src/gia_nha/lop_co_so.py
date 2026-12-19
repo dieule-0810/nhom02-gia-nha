@@ -2,10 +2,13 @@
 """Lop truu tuong va cac lop ngoai le dung chung cho ca goi."""
 from __future__ import annotations
 
+import logging
 from abc import ABC, abstractmethod
 from pathlib import Path
 
 import pandas as pd
+
+logger = logging.getLogger(__name__)
 
 
 class DuLieuLoi(Exception):
@@ -100,6 +103,7 @@ class NguonDuLieu(ABC):
         if df.empty:
             raise BangRongError(f"{self!r} khong co dong nao")
         self._so_dong = len(df)
+        logger.info("%s: đọc %d dòng", type(self).__name__, len(self))
         return df
 
 
@@ -165,7 +169,11 @@ class ChuanHoaDanhMuc(ABC):
 
     @property
     def so_lan_sua(self) -> int:
-        """Tong so o da viet lai qua moi lan goi chuan_hoa."""
+        """Tong so o da viet lai qua moi lan goi chuan_hoa.
+
+        Tra ve:
+            So o da viet lai.
+        """
         return self._so_lan_sua
 
     def __repr__(self) -> str:

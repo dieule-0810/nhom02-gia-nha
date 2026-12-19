@@ -88,7 +88,11 @@ class VeBieuDo:
 
     @property
     def cac_hinh(self) -> dict[str, Callable[[], Figure | None]]:
-        """Ten tep (khong duoi) -> phuong thuc ve; phuong thuc tra None khi khong du so lieu."""
+        """Ten tep (khong duoi) -> phuong thuc ve; phuong thuc tra None khi khong du so lieu.
+
+        Tra ve:
+            Tu dien ten tep -> phuong thuc ve, theo thu tu h01 den h09.
+        """
         hinh = {
             "h01_gia_trung_vi_34_tinh": self.gia_trung_vi_34_tinh,
             "h02_so_nam_thu_nhap_34_tinh": self.so_nam_34_tinh,
@@ -141,7 +145,11 @@ class VeBieuDo:
         return fig, ax
 
     def gia_trung_vi_34_tinh(self) -> Figure:
-        """Cot ngang gia trung vi cua tinh moi."""
+        """Cot ngang gia trung vi cua tinh moi.
+
+        Tra ve:
+            Hinh de luu PNG.
+        """
         b = self.pt.bang_34.sort_values("gia_trung_vi")
         gia = b["gia_trung_vi"] / TY
         nhan = [f"{_so(g)}  ({_nghin(n)} tin)" for g, n in zip(gia, b["so_tin"])]
@@ -161,7 +169,11 @@ class VeBieuDo:
         return fig
 
     def so_nam_34_tinh(self) -> Figure:
-        """Cot ngang so nam thu nhap cua can nha gia trung vi."""
+        """Cot ngang so nam thu nhap cua can nha gia trung vi.
+
+        Tra ve:
+            Hinh de luu PNG.
+        """
         so_nam = self.pt.bang_34["so_nam_thu_nhap"].sort_values()
         fig, ax = self._cot_ngang(so_nam, [f"{v:.0f}" for v in so_nam])
         ax.margins(x=0.1, y=0.01)
@@ -175,7 +187,11 @@ class VeBieuDo:
         return fig
 
     def so_nam_tinh_cu_va_tinh_moi(self) -> Figure | None:
-        """Hai diem noi nhau cho moi tinh cu: so nam tinh rieng va so cua tinh moi."""
+        """Hai diem noi nhau cho moi tinh cu: so nam tinh rieng va so cua tinh moi.
+
+        Tra ve:
+            Hinh de luu PNG; None neu khong du so lieu.
+        """
         dc = self.pt.doi_chieu_tinh_cu()
         dc = dc[dc["du_tin"]]
         if dc.empty:
@@ -211,7 +227,11 @@ class VeBieuDo:
         return fig
 
     def so_nam_nha_pho_chuan(self) -> Figure:
-        """So nam thu nhap mua nha pho chuan (trung vi, CI 95%) va so nam theo gia tho."""
+        """So nam thu nhap mua nha pho chuan (trung vi, CI 95%) va so nam theo gia tho.
+
+        Tra ve:
+            Hinh de luu PNG.
+        """
         cc = self.pt.can_chuan
         b = cc.bang_tinh(NHA).sort_values("so_nam_chuan")
         fig = Figure(figsize=(8, 0.26 * len(b) + 1.6))
@@ -238,7 +258,11 @@ class VeBieuDo:
     # ----- Vi sao chenh -----
 
     def thu_nhap_va_gia(self) -> Figure:
-        """Thu nhap va gia trung vi: 34 tinh moi va 63 tinh cu du tin, truc log."""
+        """Thu nhap va gia trung vi: 34 tinh moi va 63 tinh cu du tin, truc log.
+
+        Tra ve:
+            Hinh de luu PNG.
+        """
         b34, b63 = self.pt.bang_34, self.pt.bang_63
         du, it = b34[b34["du_tin"]], b34[~b34["du_tin"]]
         cu = b63[b63["du_tin"]]
@@ -279,7 +303,11 @@ class VeBieuDo:
         return fig
 
     def phan_ra_so_voi_tinh_lon(self) -> Figure | None:
-        """Cot chong: chenh log gia nha pho so voi tinh lon = co cau + thu nhap + vi tri khac."""
+        """Cot chong: chenh log gia nha pho so voi tinh lon = co cau + thu nhap + vi tri khac.
+
+        Tra ve:
+            Hinh de luu PNG; None neu khong du so lieu.
+        """
         pr, ps = self.pt.giai_thich.phan_ra()
         if pr.empty:
             return None
@@ -309,7 +337,11 @@ class VeBieuDo:
         return fig
 
     def gia_chuan_theo_quan(self) -> Figure | None:
-        """Gia nha pho chuan theo quan/huyen trong moi tinh moi va trung vi tinh."""
+        """Gia nha pho chuan theo quan/huyen trong moi tinh moi va trung vi tinh.
+
+        Tra ve:
+            Hinh de luu PNG; None neu khong du so lieu.
+        """
         cc, gt = self.pt.can_chuan, self.pt.giai_thich
         q = gt.theo_quan()
         b = cc.bang_tinh(NHA)
@@ -353,7 +385,11 @@ class VeBieuDo:
     # ----- Theo thang -----
 
     def thu_hang_theo_thang(self) -> Figure | None:
-        """Thu hang gia theo thang va ti so max/min theo thang (63 va 34)."""
+        """Thu hang gia theo thang va ti so max/min theo thang (63 va 34).
+
+        Tra ve:
+            Hinh de luu PNG; None neu khong du so lieu.
+        """
         db = self.pt.dien_bien
         m34 = db.trung_vi_thang("tinh_moi")
         if len(m34) < 3 or m34.shape[1] < 2:
@@ -398,7 +434,11 @@ class VeBieuDo:
         return fig
 
     def chi_so_gia_theo_thang(self) -> Figure | None:
-        """Chi so gia/m2: trung vi chung va chi so co dinh quan x loai nha."""
+        """Chi so gia/m2: trung vi chung va chi so co dinh quan x loai nha.
+
+        Tra ve:
+            Hinh de luu PNG; None neu khong du so lieu.
+        """
         cs = self.pt.dien_bien.chi_so_gia()
         if len(cs) < 2 or cs["co_dinh_quan_x_loai"].isna().all():
             return None
@@ -423,7 +463,7 @@ class VeBieuDo:
             f"{self.pt.tham_so['so_tin_toi_thieu_loai']} tin mỗi tháng "
             f"({_so(cs['ty_le_tin_%'].iloc[0], 0)}% số tin), trọng số cố định.\n"
             f"Giá rao, mới {len(cs)} tháng, có Tết, chưa tách mùa vụ; không suy ra giá giao dịch "
-            "hay tác động của sáp nhập.",
+            "hay tác động của sáp nhập. Trục tung không bắt đầu từ 0.",
         )
         fig.tight_layout(rect=(0, 0.07, 1, 1))
         return fig

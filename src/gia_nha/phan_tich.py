@@ -138,7 +138,11 @@ class PhanTichGiaNha:
 
     @cached_property
     def tinh_cu(self) -> pd.DataFrame:
-        """Moi tinh cu mot dong: ten hien thi, tinh moi chua no, thu nhap nam."""
+        """Moi tinh cu mot dong: ten hien thi, tinh moi chua no, thu nhap nam.
+
+        Tra ve:
+            Bang tinh cu, moi tinh mot dong.
+        """
         bang = self.du_lieu.groupby("tinh_cu", observed=True).agg(
             tinh_moi=("tinh_moi", "first"), thu_nhap_nam=("thu_nhap_nam", "first")
         )
@@ -154,7 +158,11 @@ class PhanTichGiaNha:
 
     @cached_property
     def thu_nhap_moi(self) -> pd.Series:
-        """Thu nhap nam cua tinh moi: trung binh gian don cac tinh cu (uoc tinh)."""
+        """Thu nhap nam cua tinh moi: trung binh gian don cac tinh cu (uoc tinh).
+
+        Tra ve:
+            Thu nhap nam theo tinh moi.
+        """
         return self.tinh_cu.groupby("tinh_moi")["thu_nhap_nam"].mean()
 
     # ----- Tong hop -----
@@ -216,12 +224,20 @@ class PhanTichGiaNha:
 
     @cached_property
     def bang_63(self) -> pd.DataFrame:
-        """Gia va so nam thu nhap theo 63 tinh cu."""
+        """Gia va so nam thu nhap theo 63 tinh cu.
+
+        Tra ve:
+            Bang moi, moi dong la mot tinh cu.
+        """
         return self._bang_don_vi("tinh_cu", self.tinh_cu[["ten", "tinh_moi", "thu_nhap_nam"]])
 
     @cached_property
     def bang_34(self) -> pd.DataFrame:
-        """Gia va so nam thu nhap theo 34 tinh moi."""
+        """Gia va so nam thu nhap theo 34 tinh moi.
+
+        Tra ve:
+            Bang moi, moi dong la mot tinh moi.
+        """
         so_tinh_cu = self.tinh_cu.groupby("tinh_moi").size()
         them = pd.DataFrame({"so_tinh_cu": so_tinh_cu, "thu_nhap_nam": self.thu_nhap_moi})
         return self._bang_don_vi("tinh_moi", them)
@@ -394,7 +410,14 @@ class _MaTran:
         return s.astype(object).where(s.isin(self.giu), KHAC).where(s.notna(), THIEU)
 
     def hoc(self, d: pd.DataFrame) -> _MaTran:
-        """Ghi lai trung vi, cot co o thieu va cac muc cua tap huan luyen."""
+        """Ghi lai trung vi, cot co o thieu va cac muc cua tap huan luyen.
+
+        Tham so:
+            d: bang tin da them bien cho mo hinh.
+
+        Tra ve:
+            Chinh doi tuong nay, sau khi da ghi lai.
+        """
         self.so = []  # (cot, trung vi, co them co thieu)
         self.ten_so = []
         for cot in self.cot_so:
@@ -410,7 +433,14 @@ class _MaTran:
         return self
 
     def bien_so(self, d: pd.DataFrame) -> np.ndarray:
-        """Phan bien so (ke ca co thieu) cua ma tran, khong co hang so."""
+        """Phan bien so (ke ca co thieu) cua ma tran, khong co hang so.
+
+        Tham so:
+            d: bang tin da them bien cho mo hinh.
+
+        Tra ve:
+            Mang hai chieu, moi dong la mot tin.
+        """
         cot = []
         for ten, trung_vi, co_thieu in self.so:
             cot.append(d[ten].fillna(trung_vi).to_numpy(dtype=float))
@@ -419,7 +449,14 @@ class _MaTran:
         return np.column_stack(cot)
 
     def ma_tran(self, d: pd.DataFrame) -> sparse.csr_matrix:
-        """Ma tran day du: hang so, bien so, mot-nong (neu co)."""
+        """Ma tran day du: hang so, bien so, mot-nong (neu co).
+
+        Tham so:
+            d: bang tin da them bien cho mo hinh.
+
+        Tra ve:
+            Ma tran thua, moi dong la mot tin.
+        """
         khoi = [sparse.csr_matrix(np.ones((len(d), 1))), sparse.csr_matrix(self.bien_so(d))]
         if self.muc:
             # muc tham chieu va muc chua gap khi hoc co ma -1: khong bat cot nao
@@ -467,7 +504,11 @@ class CanNhaChuan:
 
     @property
     def dt_chuan(self) -> float:
-        """Dien tich san can chuan cho mot ho: m2/nguoi x nguoi/ho."""
+        """Dien tich san can chuan cho mot ho: m2/nguoi x nguoi/ho.
+
+        Tra ve:
+            Dien tich san, m2.
+        """
         return round(self.ts["dt_o_nguoi"] * self.ts["nguoi_mot_ho"], 1)
 
     @cached_property
@@ -476,6 +517,9 @@ class CanNhaChuan:
 
         Nha pho: dien tich trong tin la dien tich dat nen chia dien tich san cho so tang;
         mat tien lay trung vi cua nha pho co dien tich dat lech duoi 15%.
+
+        Tra ve:
+            Tu dien loai nha -> dac diem cua can chuan.
         """
         so_tang, so_phong_ngu = self.ts["so_tang"], self.ts["so_phong_ngu"]
         dt_dat = round(self.dt_chuan / so_tang, 1)
@@ -492,7 +536,14 @@ class CanNhaChuan:
         }
 
     def mo_ta_can(self, loai: str) -> str:
-        """Mot dong mo ta can chuan, de ghi tren bang va hinh."""
+        """Mot dong mo ta can chuan, de ghi tren bang va hinh.
+
+        Tham so:
+            loai: loai nha can mo ta.
+
+        Tra ve:
+            Chuoi mo ta can chuan.
+        """
         c = self.can[loai]
         if loai == NHA:
             chu = (
@@ -508,7 +559,11 @@ class CanNhaChuan:
 
     @cached_property
     def du_lieu(self) -> pd.DataFrame:
-        """Moi can mot tin (tin moi nhat theo ma_can), them bien cho mo hinh."""
+        """Moi can mot tin (tin moi nhat theo ma_can), them bien cho mo hinh.
+
+        Tra ve:
+            Bang moi, moi dong la mot can.
+        """
         gioi_han = self.ts["gioi_han"]
         d = self.pt.du_lieu
         if "ma_can" in d.columns:
@@ -569,12 +624,20 @@ class CanNhaChuan:
 
     @cached_property
     def tap_loc(self) -> pd.DataFrame:
-        """Cac tin dung cho mo hinh: bo tin nghi nhap sai."""
+        """Cac tin dung cho mo hinh: bo tin nghi nhap sai.
+
+        Tra ve:
+            Bang moi, khong con tin nghi nhap sai.
+        """
         return self.du_lieu[~self.du_lieu["nghi_loi"]]
 
     @cached_property
     def du_du_lieu(self) -> bool:
-        """Moi loai (nha, can ho) co du tin de hoc va cham mo hinh khong."""
+        """Moi loai (nha, can ho) co du tin de hoc va cham mo hinh khong.
+
+        Tra ve:
+            True neu moi loai deu du tin.
+        """
         for loai in (NHA, CAN_HO):
             la_test = self.tap_loc.loc[self.tap_loc["loai_nha"] == loai, "la_test"]
             if (~la_test).sum() < self.ts["so_tin_hoc_toi_thieu"] or la_test.sum() < 2:
@@ -641,6 +704,12 @@ class CanNhaChuan:
 
         log(gia chuan) = log(gia) - dac diem cua tin + dac diem cua can chuan, trong do
         "dac diem" la tong he so x bien (khong hang so, khong thu nhap, khong du an).
+
+        Tham so:
+            loai: loai nha can quy doi.
+
+        Tra ve:
+            Bang tin kem cot log_gia_chuan.
         """
         mo_hinh = self.mo_hinh(loai)
         mt, he_so = mo_hinh["ma_tran"], mo_hinh["he_so"]
@@ -697,7 +766,11 @@ class CanNhaChuan:
         return b.sort_values("so_nam_chuan", ascending=False)
 
     def tra_loi(self) -> dict[str, object]:
-        """Cac con so chinh cua can chuan cho tom_tat.json (khoa bat dau bang can_chuan_)."""
+        """Cac con so chinh cua can chuan cho tom_tat.json (khoa bat dau bang can_chuan_).
+
+        Tra ve:
+            Tu dien khoa -> con so hoac chuoi.
+        """
         kq: dict[str, object] = {
             "can_chuan_mo_ta_nha_pho": self.mo_ta_can(NHA),
             "can_chuan_mo_ta_can_ho": self.mo_ta_can(CAN_HO),
@@ -825,7 +898,11 @@ class GiaiThichChenhLech:
 
     @cache
     def ty_le_phuong_sai(self) -> dict[str, float]:
-        """Ti le phuong sai log gia nha pho chuan giai thich boi tinh moi va boi quan/huyen."""
+        """Ti le phuong sai log gia nha pho chuan giai thich boi tinh moi va boi quan/huyen.
+
+        Tra ve:
+            Tu dien cap dia gioi -> ti le phuong sai.
+        """
         d = self.pt.can_chuan.quy_doi(NHA)
         return {
             "tinh": _ty_le_phuong_sai(d["log_gia_chuan"], d["tinh_moi"]),
@@ -833,7 +910,11 @@ class GiaiThichChenhLech:
         }
 
     def tra_loi(self) -> dict[str, object]:
-        """Cac con so giai thich chenh lech gia nha pho chuan cho tom_tat.json."""
+        """Cac con so giai thich chenh lech gia nha pho chuan cho tom_tat.json.
+
+        Tra ve:
+            Tu dien khoa -> con so hoac chuoi.
+        """
         kq: dict[str, object] = {}
         tinh_lon = self.pt.tham_so["tinh_lon"]
         b = self.pt.can_chuan.bang_tinh(NHA)
@@ -875,6 +956,9 @@ class DienBienThang:
 
         Tham so:
             cap: "tinh_cu" hoac "tinh_moi".
+
+        Tra ve:
+            Bang don vi x thang, o la gia trung vi.
         """
         g = self.pt.du_lieu.groupby([cap, "thang"], observed=True)["gia"]
         du_tin = g.size().unstack() >= self.pt.tham_so["so_tin_toi_thieu_thang"]
@@ -883,7 +967,11 @@ class DienBienThang:
         return m
 
     def spearman_giua_thang(self) -> pd.DataFrame:
-        """Ma tran Spearman thu hang gia trung vi cac tinh moi giua hai thang bat ky."""
+        """Ma tran Spearman thu hang gia trung vi cac tinh moi giua hai thang bat ky.
+
+        Tra ve:
+            Ma tran vuong thang x thang.
+        """
         return self.trung_vi_thang("tinh_moi").corr(method="spearman")
 
     @cache
