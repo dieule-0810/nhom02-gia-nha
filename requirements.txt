@@ -13,3 +13,6 @@ pytest==9.2.0
 
 # Cho notebooks/
 matplotlib==3.10.8
+
+# Cho src/gia_nha/phan_tich.py
+scipy==1.17.1
