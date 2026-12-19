@@ -68,6 +68,8 @@ class QuyTrinh:
         # Giu bang trong bo nho de --giai-doan tat-ca khong phai doc lai tu tep
         self._bang_nap: dict[str, pd.DataFrame] = {}
         self._sach: pd.DataFrame | None = None
+        # Doi tuong PhanTichGiaNha cua giai doan phan-tich, de bieu-do dung lai khi chay tat-ca
+        self._phan_tich = None
         self._tom_tat: dict = {}
 
     @property
@@ -149,31 +151,41 @@ class QuyTrinh:
         da_ghep.to_parquet(self.tep_tin_rao_sach, index=False)
         thu_nhap_sach.to_parquet(self.thu_muc_processed / "thu_nhap_sach.parquet", index=False)
         bang_tra_sach.to_parquet(self.thu_muc_processed / "bang_tra_sach.parquet", index=False)
-        self._sach = da_ghep.reset_index(drop=True)
+        # Khong giu bang ghep trong bo nho: doc lai tep parquet (duoi 1 giay) cho cot chuoi kieu
+        # Arrow, nhom nhanh hon nhieu so voi cot object o giai doan phan-tich
+        self._sach = None
         self._tom_tat["so_dong_tho"] = so_dong_tho
         self._tom_tat["so_dong_sach"] = len(da_ghep)
         self._tom_tat["thong_ke_lam_sach"] = thong_ke
 
     def phan_tich(self) -> None:
-        """Tong hop va tra loi cau hoi, ghi bang vao ket_qua/bang.
+        """Tong hop va tra loi cau hoi, ghi cac bang vao ket_qua/bang.
 
         Ngoai le:
             ThieuDauVaoLoi: khi chua chay giai doan lam-sach.
         """
         # Nhap o day de giai doan nap, lam-sach van chay khi phan_tich.py chua viet xong
-        from gia_nha.phan_tich import tong_hop, tra_loi_cau_hoi
+        from gia_nha.phan_tich import PhanTichGiaNha
 
         sach = self._doc_bang_sach()
+        phan_tich = PhanTichGiaNha(self.cau_hinh, sach, self._ten_tinh_cu())
+        self._phan_tich = phan_tich
         theo = self.cau_hinh_them["cot_tong_hop"]
-        bang = tong_hop(sach, theo)
+        cac_bang = {"b01_tong_hop": phan_tich.tong_hop(theo), **phan_tich.cac_bang()}
         thu_muc_bang = self.thu_muc_ket_qua / "bang"
         thu_muc_bang.mkdir(parents=True, exist_ok=True)
-        tep_bang = thu_muc_bang / "b1_tong_hop.csv"
-        bang.to_csv(tep_bang, index=False, encoding="utf-8")
-        logger.info("Tổng hợp theo %s: vào %d dòng, ra %d nhóm", theo, len(sach), len(bang))
+        cac_tep = []
+        for ten, bang in cac_bang.items():
+            tep = thu_muc_bang / f"{ten}.csv"
+            # Bang co chi so co nghia (tinh, thang...) thi giu chi so;
+            # utf-8-sig de Excel doc dung dau
+            giu_chi_so = not isinstance(bang.index, pd.RangeIndex)
+            bang.to_csv(tep, index=giu_chi_so, encoding="utf-8-sig")
+            cac_tep.append(self._duong_dan_tuong_doi(tep))
+            logger.info("Bảng %s: vào %d tin, ra %d dòng", ten, len(sach), len(bang))
 
-        self._tom_tat["ket_qua"] = tra_loi_cau_hoi(sach)
-        self._tom_tat["bang"] = [self._duong_dan_tuong_doi(tep_bang)]
+        self._tom_tat["ket_qua"] = phan_tich.tra_loi()
+        self._tom_tat["bang"] = cac_tep
 
     def bieu_do(self) -> None:
         """Ve bieu do tu bang sach vao ket_qua/hinh.
@@ -181,10 +193,14 @@ class QuyTrinh:
         Ngoai le:
             ThieuDauVaoLoi: khi chua chay giai doan lam-sach.
         """
-        from gia_nha.bieu_do import ve_bieu_do
+        from gia_nha.bieu_do import VeBieuDo
+        from gia_nha.phan_tich import PhanTichGiaNha
 
-        sach = self._doc_bang_sach()
-        cac_hinh = ve_bieu_do(sach, self.thu_muc_ket_qua / "hinh")
+        thu_muc_hinh = self.thu_muc_ket_qua / "hinh"
+        phan_tich = self._phan_tich  # tat-ca: dung lai cac bang da tinh o phan-tich
+        if phan_tich is None:
+            phan_tich = PhanTichGiaNha(self.cau_hinh, self._doc_bang_sach(), self._ten_tinh_cu())
+        cac_hinh = VeBieuDo(self.cau_hinh, phan_tich).ve_tat_ca(thu_muc_hinh)
         logger.info("Vẽ %d biểu đồ", len(cac_hinh))
         self._tom_tat["hinh"] = [self._duong_dan_tuong_doi(h) for h in cac_hinh]
 
@@ -235,6 +251,18 @@ class QuyTrinh:
             self._sach = self._doc_tep(self.tep_tin_rao_sach, "lam-sach")
         return self._sach
 
+    def _ten_tinh_cu(self) -> pd.Series | None:
+        """Ten co dau cua tinh cu theo khoa, lay tu bang thu nhap sach (giai doan lam-sach ghi).
+
+        Khong co tep thi tra ve None, phan tich dung khoa tinh cu thay cho ten.
+        """
+        tep = self.thu_muc_processed / "thu_nhap_sach.parquet"
+        if not tep.exists():
+            logger.info("Không thấy %s, bảng và hình ghi khóa tỉnh cũ", tep.name)
+            return None
+        thu_nhap = pd.read_parquet(tep, columns=["tinh_cu", "ten_tinh"])
+        return thu_nhap.drop_duplicates("tinh_cu").set_index("tinh_cu")["ten_tinh"]
+
     @staticmethod
     def _duong_dan_tuong_doi(duong_dan: Path) -> str:
         """Doi duong dan thanh chuoi tuong doi tu goc kho, dang data/raw/..."""
@@ -278,6 +306,8 @@ def _cai_nhat_ky(thu_muc_ket_qua: Path) -> None:
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
         force=True,
     )
+    # matplotlib ghi nhieu dong INFO khong lien quan; chi giu canh bao
+    logging.getLogger("matplotlib").setLevel(logging.WARNING)
 
 
 def _doc_tham_so(cac_tham_so: list[str] | None = None) -> argparse.Namespace:
